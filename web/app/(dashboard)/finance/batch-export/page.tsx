@@ -1,5 +1,6 @@
 'use client'
 
+import { signRecords } from '@/lib/storage'
 import { supabase } from '@/lib/supabase'
 import { format } from 'date-fns'
 import { ArrowLeft, Edit, FileText, Image as ImageIcon, Printer, Ship } from 'lucide-react'
@@ -30,7 +31,7 @@ function BatchExportContent() {
                 .order('transaction_date', { ascending: true })
 
             if (error) throw error
-            setTransactions(data || [])
+            setTransactions(await signRecords((data || []) as any[]))
         } catch (error) {
             console.error('Error fetching batch export transactions:', error)
         } finally {
