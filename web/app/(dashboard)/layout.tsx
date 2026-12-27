@@ -1,84 +1,50 @@
 'use client'
 
-import Sidebar from '@/components/Sidebar'
-import { useLanguage } from '@/context/LanguageContext'
-import { supabase } from '@/lib/supabase'
-import { clsx } from 'clsx'
-import { Menu } from 'lucide-react'
-import Image from 'next/image'
-import { useRouter } from 'next/navigation'
+import Navigation, { NavCounts } from '@/components/Navigation'
+import { Page, Panel } from '@/components/ui'
+import { usePermissions } from '@/hooks/usePermissions'
+import { useText } from '@/hooks/useText'
+import { fetchDueLeadCount, fetchUnreadMessageCount } from '@/lib/workflow-api'
+import { usePathname } from 'next/navigation'
 import { useEffect, useState } from 'react'
 
-export default function DashboardLayout({
-    children,
-}: {
-    children: React.ReactNode
-}) {
-    const router = useRouter()
-    const { dir } = useLanguage()
-    const [loading, setLoading] = useState(true)
-    const [sidebarOpen, setSidebarOpen] = useState(false)
+/** Pages about money, the website or the team, which only admins may open. */
+const ADMIN_PAGES = ['/sales', '/shipments', '/finance', '/website', '/attendance']
+
+export default function DashboardLayout({ children }: { children: React.ReactNode }) {
+    const { text } = useText()
+    const pathname = usePathname()
+    const { role, isAdmin, loading, userId } = usePermissions()
+    const [counts, setCounts] = useState<NavCounts>({})
+    const hasAccess = role === 'admin' || role === 'manager' || role === 'staff'
 
     useEffect(() => {
-        checkUser()
-    }, [])
+        if (!hasAccess) return
+        const refresh = () =>
+            Promise.all([fetchDueLeadCount(), fetchUnreadMessageCount()])
+                .then(([leads, messages]) => setCounts({ leads, messages }))
+                .catch(error => console.error('Could not load the counters:', error))
+        refresh()
+        window.addEventListener('focus', refresh)
+        return () => window.removeEventListener('focus', refresh)
+    }, [pathname, hasAccess])
 
-    async function checkUser() {
-        try {
-            const { data: { session } } = await supabase.auth.getSession()
-            if (!session) {
-                router.push('/login')
-            }
-        } catch (error) {
-            console.error('Error checking auth:', error)
-        } finally {
-            setLoading(false)
-        }
-    }
+    // Signed-out visitors are on their way to the login page.
+    if (loading || !userId) return <div className="min-h-screen bg-page" aria-busy="true" />
 
-    if (loading) {
-        return (
-            <div className="min-h-screen flex items-center justify-center bg-gray-50 dark:bg-slate-950">
-                <div className="flex flex-col items-center gap-4">
-                    <div className="w-12 h-12 rounded-2xl bg-gradient-to-br from-blue-500 to-indigo-600 shadow-lg shadow-blue-500/30 animate-pulse" />
-                    <div className="animate-spin rounded-full h-8 w-8 border-2 border-blue-200 dark:border-blue-800 border-t-blue-600"></div>
-                </div>
-            </div>
-        )
-    }
+    const canOpen = hasAccess && (isAdmin || !ADMIN_PAGES.some(page => pathname.startsWith(page)))
 
     return (
-        <div className="min-h-screen bg-gray-50 dark:bg-slate-950 transition-colors duration-300">
-            <Sidebar isOpen={sidebarOpen} onClose={() => setSidebarOpen(false)} />
-
-            {/* Mobile Header */}
-            <div className="lg:hidden print:hidden bg-white/80 dark:bg-slate-900/80 backdrop-blur-xl border-b border-gray-200/60 dark:border-slate-800/60 px-4 py-3 flex items-center justify-between sticky top-0 z-30">
-                <div className="flex items-center gap-3">
-                    <div className="w-9 h-9 relative rounded-xl overflow-hidden bg-gradient-to-br from-blue-500 to-indigo-600 flex items-center justify-center shadow-lg shadow-blue-500/20">
-                        <Image
-                            src="/logo-final.png"
-                            alt="Oussama Auto"
-                            width={36}
-                            height={36}
-                            className="object-cover"
-                            unoptimized
-                        />
-                    </div>
-                    <span className="text-lg font-bold text-gray-900 dark:text-white tracking-tight">Oussama Auto</span>
-                </div>
-                <button
-                    onClick={() => setSidebarOpen(true)}
-                    className="p-2.5 text-gray-500 hover:bg-gray-100 dark:text-gray-400 dark:hover:bg-slate-800 rounded-xl transition-colors"
-                >
-                    <Menu className="w-5 h-5" />
-                </button>
-            </div>
-
-            <main className={clsx(
-                "min-h-screen transition-all duration-300 print:p-0 print:m-0 print:w-full",
-                dir === 'rtl' ? 'lg:pr-72 print:pr-0' : 'lg:pl-72 print:pl-0'
-            )}>
-                {children}
+        <div className="min-h-screen bg-page print:min-h-0">
+            <Navigation hasAccess={hasAccess} isAdmin={isAdmin} counts={counts} />
+            <main className="lg:ps-60 print:m-0 print:w-full print:p-0">
+                {canOpen ? (
+                    children
+                ) : (
+                    <Page title="Oussama Auto" narrow>
+                        <Panel>{text.common.noAccess}</Panel>
+                    </Page>
+                )}
             </main>
         </div>
     )

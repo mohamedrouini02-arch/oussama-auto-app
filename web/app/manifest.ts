@@ -6,14 +6,14 @@ export default function manifest(): MetadataRoute.Manifest {
     return {
         name: 'Oussama Auto',
         short_name: 'Oussama Auto',
-        description: 'Car Inventory Management System',
+        description: 'Leads, sold cars, stock and shipments',
         start_url: '/',
         id: '/',
         scope: '/',
         display: 'standalone',
         orientation: 'portrait',
-        background_color: '#ffffff',
-        theme_color: '#ffffff',
+        background_color: '#17191c',
+        theme_color: '#17191c',
         icons: [
             {
                 src: '/icon-192x192.png',

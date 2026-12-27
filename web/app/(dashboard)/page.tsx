@@ -1,165 +1,242 @@
 'use client'
 
 import CurrencyConverter from '@/components/CurrencyConverter'
-import { ActivityFeed } from '@/components/dashboard/ActivityFeed'
-import { useLanguage } from '@/context/LanguageContext'
-import { useUserRole } from '@/hooks/useUserRole'
-import { supabase } from '@/lib/supabase'
-import { Activity, ArrowUpRight, CreditCard, Package, ShoppingCart } from 'lucide-react'
+import { Badge, ButtonLink, Empty, LoadState, Money, Page, Panel } from '@/components/ui'
+import { RouteMark } from '@/components/ui/RouteLine'
+import { useAsyncData } from '@/hooks/useAsyncData'
+import { usePermissions } from '@/hooks/usePermissions'
+import { useText } from '@/hooks/useText'
+import { daysSince, dueLeads, Lead, leadBudget, leadCar } from '@/lib/leads'
+import { isOpenSale, missingItems, remaining, Sale, saleCar, saleStage, Shipment, ShipmentStatus } from '@/lib/sales'
+import { fetchLeads, fetchSales, fetchShipments, fetchUnreadMessageCount } from '@/lib/workflow-api'
+import { Phone, Plus } from 'lucide-react'
 import Link from 'next/link'
-import { useEffect, useState } from 'react'
+import { ReactNode } from 'react'
 
-export default function Dashboard() {
-    const { t } = useLanguage()
-    const [stats, setStats] = useState({
-        orders: 0,
-        revenue: 0,
-        inventory: 0,
-        shipping: 0
-    })
-    const [loading, setLoading] = useState(true)
+const ROWS = 5
 
-    const { role, loading: roleLoading } = useUserRole()
+export default function TodayPage() {
+    const { text, formatDate } = useText()
+    const { isAdmin } = usePermissions()
+    const { data, loading, error, reload } = useAsyncData(async () => {
+        const [leads, sales, shipments, unread] = await Promise.all([
+            fetchLeads(),
+            isAdmin ? fetchSales() : ([] as Sale[]),
+            isAdmin ? fetchShipments() : ([] as Shipment[]),
+            fetchUnreadMessageCount(),
+        ])
+        return { leads, sales, shipments, unread }
+    }, [isAdmin])
 
-    useEffect(() => {
-        async function fetchStats() {
-            try {
-                const { count: ordersCount } = await supabase.from('orders').select('*', { count: 'exact', head: true })
-                const { count: inventoryCount } = await supabase.from('car_inventory').select('*', { count: 'exact', head: true })
-                const { count: shippingCount } = await supabase.from('shipping_forms').select('*', { count: 'exact', head: true })
-
-                let revenue = 0
-                if (role === 'admin') {
-                    const { data: transactions } = await (supabase.from('financial_transactions') as any)
-                        .select('amount, type')
-                        .eq('type', 'Income')
-                    revenue = transactions?.reduce((acc: number, curr: any) => acc + (curr.amount || 0), 0) || 0
-                }
-
-                setStats({
-                    orders: ordersCount || 0,
-                    revenue: revenue,
-                    inventory: inventoryCount || 0,
-                    shipping: shippingCount || 0
-                })
-            } catch (error) {
-                console.error('Error fetching stats:', error)
-            } finally {
-                setLoading(false)
-            }
-        }
-
-        if (!roleLoading) {
-            fetchStats()
-        }
-    }, [role, roleLoading])
-
-    if (loading || roleLoading) {
+    const title = <span suppressHydrationWarning>{formatDate(new Date(), { weekday: 'long', day: 'numeric', month: 'long' })}</span>
+    if (!data) {
         return (
-            <div className="p-6 lg:p-8 flex justify-center items-center min-h-[60vh]">
-                <div className="animate-spin rounded-full h-8 w-8 border-2 border-blue-200 dark:border-blue-800 border-t-blue-600"></div>
-            </div>
+            <Page title={title}>
+                <LoadState loading={loading} error={error} onRetry={reload} />
+            </Page>
         )
     }
 
+    const due = dueLeads(data.leads)
+    const unpaid = data.sales.filter(sale => remaining(sale) > 0).sort((a, b) => remaining(b) - remaining(a))
+    const toCollect = unpaid.reduce((sum, sale) => sum + remaining(sale), 0)
+    const incomplete = data.sales.filter(sale => isOpenSale(sale) && missingItems(sale).length > 0)
+    const shipments = data.shipments.filter(shipment => !shipment.is_archived && shipment.status !== 'delivered')
+    const onTheWay = data.sales.filter(sale => ['shipped', 'customs'].includes(saleStage(sale)))
+
     return (
-        <div className="p-6 lg:p-8 space-y-8">
-            {/* Header */}
-            <div>
-                <h1 className="text-2xl lg:text-3xl font-bold text-gray-900 dark:text-white tracking-tight">{t.common.dashboard}</h1>
-                <p className="text-sm text-gray-500 dark:text-gray-400 mt-1">{new Date().toLocaleDateString(undefined, { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' })}</p>
-            </div>
+        <Page
+            title={title}
+            actions={
+                <>
+                    <ButtonLink href="/orders/new">
+                        <Plus className="h-4 w-4" aria-hidden />
+                        {text.today.newLead}
+                    </ButtonLink>
+                    {isAdmin && (
+                        <ButtonLink href="/sales/new">
+                            <Plus className="h-4 w-4" aria-hidden />
+                            {text.today.newSale}
+                        </ButtonLink>
+                    )}
+                    <ButtonLink href="/inventory/new">
+                        <Plus className="h-4 w-4" aria-hidden />
+                        {text.today.newCar}
+                    </ButtonLink>
+                </>
+            }
+        >
+            <div className="space-y-4">
+                <dl className="grid grid-cols-2 gap-px overflow-hidden rounded-md border border-line bg-line lg:grid-cols-4">
+                    <Figure label={text.today.leadsDue} href="/orders">
+                        {due.length}
+                    </Figure>
+                    {isAdmin && (
+                        <>
+                            <Figure label={text.today.moneyDue} href="/sales?show=unpaid">
+                                <Money amount={toCollect} />
+                            </Figure>
+                            <Figure label={text.today.carsMoving} href="/shipments">
+                                {onTheWay.length}
+                            </Figure>
+                        </>
+                    )}
+                    <Figure label={text.today.unread} href="/messages">
+                        {data.unread}
+                    </Figure>
+                </dl>
 
-            {/* Stat Cards */}
-            <div className="grid grid-cols-2 lg:grid-cols-4 gap-4 lg:gap-6">
-                <StatCard
-                    title={t.dashboard.totalOrders}
-                    value={stats.orders}
-                    icon={<ShoppingCart className="w-5 h-5" />}
-                    gradient="from-blue-500 to-blue-600"
-                    href="/orders"
-                />
-                {role === 'admin' && (
-                    <StatCard
-                        title={t.dashboard.totalRevenue}
-                        value={`${stats.revenue.toLocaleString()} DZD`}
-                        icon={<CreditCard className="w-5 h-5" />}
-                        gradient="from-emerald-500 to-teal-600"
-                        href="/finance"
-                    />
-                )}
-                <StatCard
-                    title={t.dashboard.inventory}
-                    value={stats.inventory}
-                    icon={<Activity className="w-5 h-5" />}
-                    gradient="from-violet-500 to-purple-600"
-                    href="/inventory"
-                />
-                <StatCard
-                    title={t.dashboard.shippingForms}
-                    value={stats.shipping}
-                    icon={<Package className="w-5 h-5" />}
-                    gradient="from-orange-500 to-amber-600"
-                    href="/shipping"
-                />
-            </div>
-
-            {/* Main Grid */}
-            <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 lg:gap-8">
-                {role === 'admin' && (
-                    <div className="bg-white dark:bg-slate-900 p-6 rounded-2xl shadow-sm border border-gray-100 dark:border-slate-800">
-                        <h2 className="text-lg font-bold text-gray-900 dark:text-white mb-4">{t.dashboard.recentActivity}</h2>
-                        <ActivityFeed />
+                <div className="grid items-start gap-4 lg:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)]">
+                    <div className="space-y-4">
+                        <Panel
+                            title={text.today.callList}
+                            aside={
+                                due.length > 0 && (
+                                    <ButtonLink small look="primary" href="/orders/call">
+                                        <Phone className="h-4 w-4" aria-hidden />
+                                        {text.today.startCalling}
+                                    </ButtonLink>
+                                )
+                            }
+                            flush
+                        >
+                            <Rows items={due} empty={text.today.noLeadsDue} moreHref="/orders" render={lead => <LeadRow key={lead.id} lead={lead} />} />
+                        </Panel>
+                        {isAdmin && (
+                            <>
+                                <Panel title={text.today.moneyTitle} flush>
+                                    <Rows
+                                        items={unpaid}
+                                        empty={text.today.noMoney}
+                                        moreHref="/sales?show=unpaid"
+                                        render={sale => (
+                                            <SaleRow key={sale.id} sale={sale}>
+                                                <Money amount={remaining(sale)} className="font-display font-semibold" />
+                                            </SaleRow>
+                                        )}
+                                    />
+                                </Panel>
+                                <Panel title={text.today.incomplete} aside={incomplete.length > 0 && <Badge tone="warn">{incomplete.length}</Badge>} flush>
+                                    <Rows
+                                        items={incomplete}
+                                        empty={text.today.noIncomplete}
+                                        moreHref="/sales?show=incomplete"
+                                        render={sale => (
+                                            <SaleRow key={sale.id} sale={sale}>
+                                                <span className="max-w-44 text-end text-xs text-warn">
+                                                    {missingItems(sale)
+                                                        .map(item => text.sales.missing[item])
+                                                        .join(', ')}
+                                                </span>
+                                            </SaleRow>
+                                        )}
+                                    />
+                                </Panel>
+                            </>
+                        )}
                     </div>
-                )}
-
-                <div className="space-y-6">
-                    {/* Quick Actions */}
-                    <div className="bg-white dark:bg-slate-900 p-6 rounded-2xl shadow-sm border border-gray-100 dark:border-slate-800">
-                        <h2 className="text-lg font-bold text-gray-900 dark:text-white mb-4">{t.dashboard.quickActions}</h2>
-                        <div className="grid grid-cols-2 gap-3">
-                            <QuickAction href="/orders/new" label={t.dashboard.newOrder} gradient="from-blue-500/10 to-indigo-500/10 dark:from-blue-500/10 dark:to-indigo-500/10" textColor="text-blue-700 dark:text-blue-400" />
-                            <QuickAction href="/finance/new" label={t.dashboard.newTransaction} gradient="from-emerald-500/10 to-teal-500/10 dark:from-emerald-500/10 dark:to-teal-500/10" textColor="text-emerald-700 dark:text-emerald-400" />
-                            <QuickAction href="/inventory/new" label={t.dashboard.addCar} gradient="from-violet-500/10 to-purple-500/10 dark:from-violet-500/10 dark:to-purple-500/10" textColor="text-violet-700 dark:text-violet-400" />
-                            <QuickAction href="/shipping/new" label={t.dashboard.shippingForm} gradient="from-orange-500/10 to-amber-500/10 dark:from-orange-500/10 dark:to-amber-500/10" textColor="text-orange-700 dark:text-orange-400" />
-                        </div>
+                    <div className="space-y-4">
+                        {isAdmin && (
+                            <Panel title={text.today.shipments} flush>
+                                <Rows
+                                    items={shipments}
+                                    empty={text.today.noShipments}
+                                    moreHref="/shipments"
+                                    render={shipment => (
+                                        <ShipmentRow key={shipment.id} shipment={shipment} cars={data.sales.filter(sale => sale.batch_name === shipment.name).length} />
+                                    )}
+                                />
+                            </Panel>
+                        )}
+                        <CurrencyConverter />
                     </div>
-                    <CurrencyConverter />
                 </div>
             </div>
-        </div>
+        </Page>
     )
 }
 
-function QuickAction({ href, label, gradient, textColor }: { href: string, label: string, gradient: string, textColor: string }) {
+const Figure = ({ label, href, children }: { label: string; href: string; children: ReactNode }) => (
+    <Link href={href} className="flex flex-col bg-surface px-4 py-4 hover:bg-raised sm:px-5">
+        <dt className="text-xs text-muted">{label}</dt>
+        <dd className="mt-1 font-display text-lg font-semibold tabular-nums sm:text-2xl">{children}</dd>
+    </Link>
+)
+
+interface RowsProps<T> {
+    items: T[]
+    empty: string
+    moreHref: string
+    render: (item: T) => ReactNode
+}
+
+function Rows<T>({ items, empty, moreHref, render }: RowsProps<T>) {
+    const { text } = useText()
+    if (items.length === 0) return <Empty>{empty}</Empty>
     return (
-        <Link href={href} className={`group p-4 bg-gradient-to-br ${gradient} rounded-xl hover:scale-[1.02] transition-all duration-200 flex items-center justify-between border border-transparent`}>
-            <span className={`text-sm font-semibold ${textColor}`}>{label}</span>
-            <ArrowUpRight className={`w-4 h-4 ${textColor} opacity-0 group-hover:opacity-100 transition-opacity`} />
-        </Link>
+        <>
+            <ul className="divide-y divide-line">{items.slice(0, ROWS).map(render)}</ul>
+            {items.length > ROWS && (
+                <Link href={moreHref} className="block border-t border-line px-4 py-3 text-center text-sm text-muted hover:bg-raised hover:text-ink">
+                    {text.common.showMore} ({items.length - ROWS})
+                </Link>
+            )}
+        </>
     )
 }
 
-function StatCard({ title, value, icon, gradient, href }: { title: string, value: string | number, icon: React.ReactNode, gradient: string, href?: string }) {
-    const Content = () => (
-        <div className="group relative overflow-hidden bg-white dark:bg-slate-900 p-5 rounded-2xl shadow-sm border border-gray-100 dark:border-slate-800 hover:shadow-lg hover:shadow-gray-200/50 dark:hover:shadow-slate-900/50 transition-all duration-300 cursor-pointer">
-            <div className={`inline-flex p-2.5 rounded-xl bg-gradient-to-br ${gradient} text-white shadow-lg mb-3`}>
-                {icon}
-            </div>
-            <p className="text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider">{title}</p>
-            <p className="text-2xl font-bold text-gray-900 dark:text-white mt-1 tracking-tight">{value}</p>
-            {/* Decorative gradient blob */}
-            <div className={`absolute -top-10 -end-10 w-24 h-24 bg-gradient-to-br ${gradient} opacity-5 rounded-full blur-2xl group-hover:opacity-10 transition-opacity duration-500`} />
-        </div>
-    )
+const ROW = 'flex min-h-14 items-center justify-between gap-4 px-4 py-2.5 hover:bg-raised sm:px-5'
 
-    if (href) {
-        return (
-            <Link href={href} className="block">
-                <Content />
+function LeadRow({ lead }: { lead: Lead }) {
+    const { text } = useText()
+    return (
+        <li>
+            <Link href={`/orders/details?id=${lead.id}`} className={ROW}>
+                <span className="min-w-0">
+                    <span dir="auto" className="block truncate text-sm font-medium">
+                        {lead.customer_name}
+                    </span>
+                    <bdi className="block truncate text-xs text-muted">{[leadCar(lead), leadBudget(lead)].filter(Boolean).join(', ')}</bdi>
+                </span>
+                <span className="shrink-0 text-xs text-muted">{text.common.daysAgo(daysSince(lead.created_at))}</span>
             </Link>
-        )
-    }
+        </li>
+    )
+}
 
-    return <Content />
+const SaleRow = ({ sale, children }: { sale: Sale; children: ReactNode }) => (
+    <li>
+        <Link href={`/sales/details?id=${sale.id}`} className={ROW}>
+            <span className="min-w-0">
+                <bdi className="block truncate text-sm font-medium">{saleCar(sale)}</bdi>
+                <bdi className="block truncate text-xs text-muted">{sale.customer_name}</bdi>
+            </span>
+            {children}
+        </Link>
+    </li>
+)
+
+function ShipmentRow({ shipment, cars }: { shipment: Shipment; cars: number }) {
+    const { text, formatDate } = useText()
+    const isLate = !!shipment.eta && shipment.status === 'shipped' && new Date(shipment.eta) < new Date(new Date().toDateString())
+    return (
+        <li>
+            <Link href="/shipments" className={ROW}>
+                <span className="min-w-0">
+                    <bdi className="block truncate text-sm font-medium">{shipment.name}</bdi>
+                    <span className="block text-xs text-muted">
+                        {text.common.cars(cars)}
+                        {shipment.eta && `, ${formatDate(shipment.eta, { day: 'numeric', month: 'short' })}`}
+                    </span>
+                    {shipment.status === 'preparing' && shipment.files_deadline && (
+                        <span className="block text-xs text-warn">
+                            {text.shipments.deadline}: {formatDate(shipment.files_deadline, { day: 'numeric', month: 'short' })}
+                        </span>
+                    )}
+                    {isLate && <span className="block text-xs text-warn">{text.today.late}</span>}
+                </span>
+                <RouteMark stage={shipment.status as ShipmentStatus} />
+            </Link>
+        </li>
+    )
 }

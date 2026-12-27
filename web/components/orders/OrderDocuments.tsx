@@ -1,82 +1,62 @@
 'use client'
 
-import { supabase } from '@/lib/supabase'
+import { ErrorNote, Panel } from '@/components/ui'
+import { useAsyncData } from '@/hooks/useAsyncData'
+import { useText } from '@/hooks/useText'
 import { SHARE_LINK_SECONDS } from '@/lib/storage'
-import { FileText } from 'lucide-react'
-import { useEffect, useState } from 'react'
+import { db, unwrap } from '@/lib/workflow-api'
 
-const TYPE_LABELS: Record<string, string> = {
-    passport: 'Passport',
-    id_card: 'ID card',
-    residence: 'Residence certificate',
-    license: 'Driving licence',
-    other: 'Other document'
-}
-
-interface UploadedFile {
+interface DocumentRow {
     id: number
-    label: string
-    fileName: string
-    url: string | null
+    document_type: string
+    document_data: { file_name?: string } | null
+    file_paths: string[] | null
 }
 
-/** Files the customer uploaded on the website for this order. */
+async function fetchFiles(reference: string) {
+    const rows = await unwrap<DocumentRow[]>(
+        db
+            .from('documents')
+            .select('id, document_type, document_data, file_paths')
+            .eq('reference_number', reference)
+            .order('created_at', { ascending: false })
+    )
+    const files = rows.flatMap(row => (row.file_paths?.[0] ? [{ ...row, path: row.file_paths[0] }] : []))
+    if (files.length === 0) return []
+    const { data: links, error } = await db.storage
+        .from('customer-uploads')
+        .createSignedUrls(files.map(file => file.path), SHARE_LINK_SECONDS)
+    if (error) throw new Error(error.message)
+    return files.map((file, index) => ({ ...file, url: links[index]?.signedUrl || null }))
+}
+
+/** Files the customer uploaded on the website for this order. Hidden when there are none. */
 export default function OrderDocuments({ reference }: { reference: string }) {
-    const [files, setFiles] = useState<UploadedFile[]>([])
+    const { text } = useText()
+    const { data: files, error } = useAsyncData(() => fetchFiles(reference), [reference])
 
-    useEffect(() => {
-        let active = true
-
-        async function load() {
-            const { data, error } = await (supabase.from('documents') as any)
-                .select('id, document_type, document_data, file_paths')
-                .eq('reference_number', reference)
-                .order('created_at', { ascending: false })
-            if (error) {
-                console.error('Error fetching customer documents:', error)
-                return
-            }
-
-            const rows = (data as any[]).filter(row => row.file_paths?.[0])
-            if (rows.length === 0) return
-
-            const { data: links } = await supabase.storage
-                .from('customer-uploads')
-                .createSignedUrls(rows.map(row => row.file_paths[0]), SHARE_LINK_SECONDS)
-            if (!active) return
-
-            setFiles(rows.map((row, index) => ({
-                id: row.id,
-                label: TYPE_LABELS[row.document_type] ?? row.document_type,
-                fileName: row.document_data?.file_name ?? '',
-                url: links?.[index]?.signedUrl || null
-            })))
-        }
-
-        load()
-        return () => { active = false }
-    }, [reference])
-
-    if (files.length === 0) return null
+    if (error) return <ErrorNote>{text.files.failed}</ErrorNote>
+    if (!files || files.length === 0) return null
 
     return (
-        <div className="mb-8 bg-white dark:bg-slate-900 p-6 rounded-xl shadow-sm border border-gray-100 dark:border-slate-800">
-            <h2 className="text-lg font-bold mb-4 flex items-center gap-2 dark:text-white">
-                <FileText className="w-5 h-5 text-gray-400" />
-                Documents from the website
-            </h2>
-            <ul className="space-y-2">
+        <Panel title={text.files.title} flush>
+            <ul className="divide-y divide-line">
                 {files.map(file => (
-                    <li key={file.id} className="flex items-center justify-between gap-4 text-sm">
-                        <span className="dark:text-white">
-                            {file.label} <span className="text-gray-500 dark:text-gray-400">{file.fileName}</span>
+                    <li key={file.id} className="flex min-h-12 items-center justify-between gap-4 px-4 py-2 text-sm sm:px-5">
+                        <span className="min-w-0">
+                            {text.files.types[file.document_type] ?? file.document_type}{' '}
+                            <bdi className="break-all text-muted">{file.document_data?.file_name}</bdi>
                         </span>
-                        {file.url
-                            ? <a href={file.url} target="_blank" rel="noopener noreferrer" className="font-medium text-blue-600 dark:text-blue-400 hover:underline">View</a>
-                            : <span className="text-gray-400">File not found</span>}
+                        {file.url ? (
+                            <a href={file.url} target="_blank" rel="noopener noreferrer" className="shrink-0 font-medium text-brand-text hover:underline">
+                                {text.common.view}
+                            </a>
+                        ) : (
+                            <span className="shrink-0 text-muted">{text.files.gone}</span>
+                        )}
                     </li>
                 ))}
             </ul>
-        </div>
+        </Panel>
     )
 }

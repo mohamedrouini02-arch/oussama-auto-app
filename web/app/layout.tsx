@@ -2,15 +2,20 @@ import AuthGuard from "@/components/AuthGuard";
 import ServiceWorkerUnregister from "@/components/ServiceWorkerUnregister";
 import { ThemeProvider } from "@/components/ThemeProvider";
 import { LanguageProvider } from '@/context/LanguageContext';
-import type { Metadata } from "next";
-import { Inter } from "next/font/google";
+import type { Metadata, Viewport } from "next";
+import { Alexandria, IBM_Plex_Sans_Arabic } from "next/font/google";
 import "./globals.css";
 
-const inter = Inter({ subsets: ["latin"] });
+const heading = Alexandria({ subsets: ["arabic", "latin"], variable: "--font-heading" });
+const body = IBM_Plex_Sans_Arabic({
+  subsets: ["arabic", "latin"],
+  weight: ["400", "500", "600", "700"],
+  variable: "--font-text",
+});
 
 export const metadata: Metadata = {
   title: 'Oussama Auto',
-  description: 'Car Inventory Management System',
+  description: 'Leads, sold cars, stock and shipments',
   icons: {
     icon: '/favicon.png',
     apple: '/apple-touch-icon.png',
@@ -20,14 +25,11 @@ export const metadata: Metadata = {
     statusBarStyle: 'default',
     title: 'Oussama Auto',
   },
-  manifest: '/manifest.webmanifest',
 };
 
-export const viewport: Metadata = {
-  themeColor: [
-    { media: '(prefers-color-scheme: light)', color: '#2563eb' },
-    { media: '(prefers-color-scheme: dark)', color: '#020617' },
-  ],
+export const viewport: Viewport = {
+  themeColor: '#17191c',
+  viewportFit: 'cover',
 };
 
 export default function RootLayout({
@@ -36,8 +38,8 @@ export default function RootLayout({
   children: React.ReactNode;
 }>) {
   return (
-    <html lang="en" suppressHydrationWarning>
-      <body className={inter.className} suppressHydrationWarning>
+    <html lang="en" className={`${heading.variable} ${body.variable}`} suppressHydrationWarning>
+      <body suppressHydrationWarning>
         <LanguageProvider>
           <ThemeProvider
             attribute="class"

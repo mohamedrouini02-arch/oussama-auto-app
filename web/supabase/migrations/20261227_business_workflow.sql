@@ -63,6 +63,7 @@ ADD COLUMN IF NOT EXISTS status TEXT NOT NULL DEFAULT 'preparing',
 ADD COLUMN IF NOT EXISTS carrier TEXT,
 ADD COLUMN IF NOT EXISTS vessel TEXT,
 ADD COLUMN IF NOT EXISTS tracking_number TEXT,
+ADD COLUMN IF NOT EXISTS files_deadline DATE,
 ADD COLUMN IF NOT EXISTS departure_date DATE,
 ADD COLUMN IF NOT EXISTS eta DATE;
 
@@ -159,11 +160,19 @@ BEGIN
     IF v_sale.related_order_id ~ '^\d+$' THEN
         PERFORM public.set_order_status(v_sale.related_order_id::bigint, p_stage);
     END IF;
-    IF v_sale.related_car_id IS NOT NULL THEN
+    IF v_sale.related_car_id IS NULL THEN RETURN; END IF;
+
+    IF p_stage = 'cancelled' THEN
+        -- The link goes too: by the time a cancelled sale is restored, the car
+        -- may belong to somebody else.
+        UPDATE public.car_inventory SET status = 'available', assigned_to_order = NULL, sold_at = NULL, updated_at = now()
+        WHERE id = v_sale.related_car_id;
+        UPDATE public.orders SET assigned_car_id = NULL WHERE assigned_car_id = v_sale.related_car_id::text;
+        UPDATE public.financial_transactions SET related_car_id = NULL WHERE id = v_sale.id;
+    ELSE
         UPDATE public.car_inventory SET
-            status = CASE p_stage WHEN 'cancelled' THEN 'available' WHEN 'confirmed' THEN 'reserved' ELSE 'sold' END,
-            assigned_to_order = CASE WHEN p_stage = 'cancelled' THEN NULL ELSE assigned_to_order END,
-            sold_at = CASE WHEN p_stage IN ('cancelled', 'confirmed') THEN NULL ELSE COALESCE(sold_at, now()) END,
+            status = CASE p_stage WHEN 'confirmed' THEN 'reserved' ELSE 'sold' END,
+            sold_at = CASE p_stage WHEN 'confirmed' THEN NULL ELSE COALESCE(sold_at, now()) END,
             updated_at = now()
         WHERE id = v_sale.related_car_id;
     END IF;
@@ -250,12 +259,28 @@ DROP TRIGGER IF EXISTS log_sale_payment ON public.financial_transactions;
 CREATE TRIGGER log_sale_payment AFTER INSERT OR UPDATE OF paid_amount ON public.financial_transactions
 FOR EACH ROW EXECUTE FUNCTION public.log_sale_payment();
 
+-- The team screen shows who can sign in. Emails live in auth.users, which the app
+-- cannot read, so this returns them to admins only.
+CREATE OR REPLACE FUNCTION public.team_accounts()
+RETURNS TABLE (id UUID, email TEXT, role TEXT, last_sign_in_at TIMESTAMPTZ)
+LANGUAGE sql STABLE SECURITY DEFINER SET search_path = '' AS $$
+    SELECT p.id, u.email::text, p.role, u.last_sign_in_at
+    FROM public.profiles p JOIN auth.users u ON u.id = p.id
+    WHERE public.is_admin()
+    ORDER BY p.created_at
+$$;
+
 -- 5. Access: staff follow up leads, only admins see money ------------
 
 ALTER TABLE public.lead_activities ENABLE ROW LEVEL SECURITY;
 DROP POLICY IF EXISTS "Staff manage lead_activities" ON public.lead_activities;
 CREATE POLICY "Staff manage lead_activities" ON public.lead_activities
     FOR ALL TO authenticated USING (public.is_staff()) WITH CHECK (public.is_staff());
+
+-- Website leads belong to nobody, so any staff member must be able to follow them up.
+DROP POLICY IF EXISTS "Staff follow up orders" ON public.orders;
+CREATE POLICY "Staff follow up orders" ON public.orders
+    FOR UPDATE TO authenticated USING (public.is_staff()) WITH CHECK (public.is_staff());
 
 ALTER TABLE public.sale_payments ENABLE ROW LEVEL SECURITY;
 DROP POLICY IF EXISTS "Admins manage sale_payments" ON public.sale_payments;
@@ -268,14 +293,16 @@ REVOKE EXECUTE ON FUNCTION
     public.log_lead_outcome(BIGINT, TEXT, TEXT, TIMESTAMPTZ),
     public.set_sale_stage(UUID, TEXT),
     public.set_shipment_status(UUID, TEXT),
-    public.record_sale_payment(UUID, NUMERIC, DATE, TEXT, TEXT)
+    public.record_sale_payment(UUID, NUMERIC, DATE, TEXT, TEXT),
+    public.team_accounts()
 FROM PUBLIC, anon;
 GRANT EXECUTE ON FUNCTION
     public.set_order_status(BIGINT, TEXT, TEXT),
     public.log_lead_outcome(BIGINT, TEXT, TEXT, TIMESTAMPTZ),
     public.set_sale_stage(UUID, TEXT),
     public.set_shipment_status(UUID, TEXT),
-    public.record_sale_payment(UUID, NUMERIC, DATE, TEXT, TEXT)
+    public.record_sale_payment(UUID, NUMERIC, DATE, TEXT, TEXT),
+    public.team_accounts()
 TO authenticated;
 
 COMMIT;

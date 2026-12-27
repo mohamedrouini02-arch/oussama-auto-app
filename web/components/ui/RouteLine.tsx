@@ -76,7 +76,7 @@ export function RouteLine({ stage, onSelect, disabled, from = 'confirmed' }: Rou
                                 disabled={disabled || isCurrent}
                                 aria-current={isCurrent ? 'step' : undefined}
                                 onClick={() => onSelect(stop)}
-                                className="group relative flex w-full flex-col items-center gap-1 rounded-md pb-2 disabled:cursor-default"
+                                className="group relative z-10 flex w-full flex-col items-center gap-1 rounded-md pb-2 disabled:cursor-default"
                             >
                                 <span className="grid h-11 place-items-center">
                                     <span

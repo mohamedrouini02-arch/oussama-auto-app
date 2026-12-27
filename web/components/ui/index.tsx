@@ -212,6 +212,25 @@ export function Input({ label, hint, className, ...props }: FieldProps & Omit<Co
     )
 }
 
+interface SuggestInputProps extends FieldProps, Omit<ComponentProps<'input'>, 'className'> {
+    options: readonly string[]
+}
+
+/** A text field that suggests known values but accepts any other. */
+export function SuggestInput({ options, ...props }: SuggestInputProps) {
+    const listId = useId()
+    return (
+        <>
+            <Input list={listId} autoComplete="off" {...props} />
+            <datalist id={listId}>
+                {options.map(option => (
+                    <option key={option} value={option} />
+                ))}
+            </datalist>
+        </>
+    )
+}
+
 export function Textarea({ label, hint, className, ...props }: FieldProps & Omit<ComponentProps<'textarea'>, 'className'>) {
     const id = useId()
     return (

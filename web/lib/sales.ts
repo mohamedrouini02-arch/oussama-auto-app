@@ -37,13 +37,14 @@ export function saleProfit(
     return sale.amount - costs.reduce<number>((total, cost) => total + (cost || 0), 0)
 }
 
-export const MISSING_ITEMS = ['identity', 'nin', 'address', 'vin', 'batch', 'cost'] as const
+export const MISSING_ITEMS = ['deposit', 'identity', 'nin', 'address', 'vin', 'batch', 'cost'] as const
 export type MissingItem = (typeof MISSING_ITEMS)[number]
 
 /** What still has to be filled in before the sale file is complete. */
 export function missingItems(sale: Sale): MissingItem[] {
     if (saleStage(sale) === 'cancelled') return []
     const missing: MissingItem[] = []
+    if (!sale.paid_amount) missing.push('deposit')
     if (!sale.passport_photo_url && !(sale.id_card_url && sale.id_card_back_url)) missing.push('identity')
     if (!sale.customer_id_card && !sale.passport_number) missing.push('nin')
     if (!sale.customer_address) missing.push('address')

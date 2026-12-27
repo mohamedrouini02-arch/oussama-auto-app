@@ -100,3 +100,11 @@ export function useSignedUrls(urls: string[]): (url: string) => string | undefin
 
     return url => signed[url]
 }
+
+/** Uploads a file under a new name and returns the URL to store. */
+export async function uploadFile(file: File, bucket: string, folder: string): Promise<string> {
+    const path = `${folder}/${crypto.randomUUID()}.${file.name.split('.').pop()}`
+    const { error } = await supabase.storage.from(bucket).upload(path, file)
+    if (error) throw new Error(error.message)
+    return supabase.storage.from(bucket).getPublicUrl(path).data.publicUrl
+}

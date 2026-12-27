@@ -9,14 +9,14 @@ export type LeadActivity = Database['public']['Tables']['lead_activities']['Row'
 
 // The hand-written table types make every insert and update resolve to `never`,
 // so writes go through an untyped client and each function here types its result.
-const db = supabase as unknown as SupabaseClient
+export const db = supabase as unknown as SupabaseClient
 
 interface Result<T> {
     data: T | null
     error: { message: string } | null
 }
 
-async function unwrap<T>(request: PromiseLike<Result<unknown>>): Promise<T> {
+export async function unwrap<T>(request: PromiseLike<Result<unknown>>): Promise<T> {
     const { data, error } = await request
     if (error) throw new Error(error.message)
     return data as T
@@ -47,22 +47,42 @@ export const logLeadOutcome = (orderId: number, outcome: LeadOutcome, note = '',
 export const setOrderStatus = (orderId: number, status: string) =>
     unwrap<void>(db.rpc('set_order_status', { p_order_id: orderId, p_status: status }))
 
-export const createLeadFromMessage = (message: ContactMessage) =>
+export type LeadFields = Pick<
+    Lead,
+    | 'customer_name'
+    | 'customer_phone'
+    | 'customer_email'
+    | 'customer_wilaya'
+    | 'car_brand'
+    | 'car_model'
+    | 'car_budget'
+    | 'car_custom_budget'
+    | 'notes'
+    | 'source'
+>
+
+export const createLead = (fields: Partial<LeadFields>) =>
     unwrap<{ id: number }>(
         db
             .from('orders')
-            .insert({
-                reference_number: newReference(),
-                customer_name: message.name,
-                customer_phone: message.phone,
-                customer_email: message.email,
-                notes: message.message,
-                source: 'website_message',
-                status: 'pending',
-            })
+            .insert({ ...fields, reference_number: newReference(), status: 'pending' })
             .select('id')
             .single()
     )
+
+export const createLeadFromMessage = (message: ContactMessage) =>
+    createLead({
+        customer_name: message.name,
+        customer_phone: message.phone,
+        customer_email: message.email,
+        notes: message.message,
+        source: 'website_message',
+    })
+
+export const updateLead = (id: number, fields: Partial<LeadFields>) =>
+    unwrap<void>(db.from('orders').update({ ...fields, updated_at: new Date().toISOString() }).eq('id', id))
+
+export const deleteLead = (id: number) => unwrap<void>(db.from('orders').delete().eq('id', id))
 
 function newReference() {
     const alphabet = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'
@@ -74,6 +94,29 @@ function newReference() {
 
 export const fetchStock = () =>
     unwrap<StockCar[]>(db.from('car_inventory').select('*').order('created_at', { ascending: false }))
+
+export const fetchCar = (id: string) => unwrap<StockCar | null>(db.from('car_inventory').select('*').eq('id', id).maybeSingle())
+
+export const createCar = async (car: Partial<StockCar>) => {
+    const { data } = await supabase.auth.getUser()
+    return unwrap<{ id: string }>(
+        db
+            .from('car_inventory')
+            .insert({ ...car, currency: 'DZD', status: 'available', added_by: data.user?.id })
+            .select('id')
+            .single()
+    )
+}
+
+/** Fails when the row rules leave the car unchanged, instead of looking saved. */
+export async function updateCar(id: string, changes: Partial<StockCar>) {
+    const rows = await unwrap<{ id: string }[]>(
+        db.from('car_inventory').update({ ...changes, updated_at: new Date().toISOString() }).eq('id', id).select('id')
+    )
+    if (rows.length === 0) throw new Error('Your account cannot change this car.')
+}
+
+export const deleteCar = (id: string) => unwrap<void>(db.from('car_inventory').delete().eq('id', id))
 
 export async function reserveCar(carId: string, orderId: number) {
     await unwrap(
@@ -135,6 +178,31 @@ export async function fetchNextOrderNumber() {
 export const updateSale = (id: string, changes: Partial<Sale>) =>
     unwrap<void>(db.from('financial_transactions').update({ ...changes, updated_at: new Date().toISOString() }).eq('id', id))
 
+export type NewSale = Partial<Sale> & Pick<Sale, 'amount' | 'customer_name'>
+
+/** Creates the sale, then reserves its stock car and confirms the client's order. */
+export async function createSale(sale: NewSale) {
+    const created = await unwrap<Sale>(
+        db
+            .from('financial_transactions')
+            .insert({
+                ...sale,
+                id: crypto.randomUUID(),
+                type: 'Income',
+                category: 'Car Sale',
+                currency: 'DZD',
+                description: `Car Sale - ${sale.customer_name}`,
+            })
+            .select()
+            .single()
+    )
+    if (sale.related_car_id && sale.related_order_id) await reserveCar(sale.related_car_id, Number(sale.related_order_id))
+    await setSaleStage(created.id, 'confirmed')
+    return created
+}
+
+export const deleteTransaction = (id: string) => unwrap<void>(db.from('financial_transactions').delete().eq('id', id))
+
 export const setSaleStage = (id: string, stage: SaleStage) =>
     unwrap<void>(db.rpc('set_sale_stage', { p_transaction_id: id, p_stage: stage }))
 
@@ -165,6 +233,24 @@ export const recordPayment = (saleId: string, payment: NewPayment) =>
             p_note: payment.note,
         })
     )
+
+/** Everything that is not a car sale: office expenses and currency exchange. */
+export const fetchOtherTransactions = () =>
+    unwrap<Sale[]>(
+        db
+            .from('financial_transactions')
+            .select('*')
+            .neq('category', 'Car Sale')
+            .order('transaction_date', { ascending: false })
+    )
+
+type TransactionFields = Partial<Sale> & Pick<Sale, 'category' | 'amount' | 'description' | 'transaction_date'>
+
+export const saveExpense = (fields: TransactionFields, id?: string) => {
+    const row = { ...fields, type: 'Expense', currency: 'DZD', payment_status: 'Paid', paid_amount: fields.amount }
+    const table = db.from('financial_transactions')
+    return unwrap<void>(id ? table.update(row).eq('id', id) : table.insert({ ...row, id: crypto.randomUUID() }))
+}
 
 // Shipments ---------------------------------------------------------
 
@@ -205,3 +291,39 @@ export async function fetchExchangeRates() {
     const rate = (key: string) => Number(rows.find(row => row.key === key)?.value) || 0
     return { dzdPerUsdt: rate('exchange_rate_dzd_usdt'), krwPerUsdt: rate('exchange_rate_usdt_krw') }
 }
+
+export const saveExchangeRates = (rates: { dzdPerUsdt: number; krwPerUsdt: number }) =>
+    unwrap<void>(
+        db.from('settings').upsert(
+            [
+                { key: 'exchange_rate_dzd_usdt', value: String(rates.dzdPerUsdt) },
+                { key: 'exchange_rate_usdt_krw', value: String(rates.krwPerUsdt) },
+            ],
+            { onConflict: 'key' }
+        )
+    )
+
+// Counters in the menu ----------------------------------------------
+
+async function count(request: PromiseLike<{ count: number | null; error: { message: string } | null }>) {
+    const { count: rows, error } = await request
+    if (error) throw new Error(error.message)
+    return rows ?? 0
+}
+
+/** Same rule as leadGroup() === 'due'. */
+export function fetchDueLeadCount() {
+    const now = new Date().toISOString()
+    return count(
+        db
+            .from('orders')
+            .select('id', { count: 'exact', head: true })
+            .or(
+                `and(status.eq.pending,or(next_follow_up_at.is.null,next_follow_up_at.lte."${now}")),` +
+                    `and(status.eq.confirmed,next_follow_up_at.lte."${now}")`
+            )
+    )
+}
+
+export const fetchUnreadMessageCount = () =>
+    count(db.from('contacts').select('id', { count: 'exact', head: true }).not('is_read', 'is', true))

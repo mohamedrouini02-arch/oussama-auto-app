@@ -2,11 +2,16 @@
 
 import { buttonClass, Dialog, Tabs, Textarea } from '@/components/ui'
 import { useText } from '@/hooks/useText'
-import { buildMessage, MessageData, MessageKind, MessageLanguage } from '@/lib/messages'
+import {
+    buildMessage,
+    MessageData,
+    MessageKind,
+    MessageLanguage,
+    savedMessageLanguage,
+    saveMessageLanguage,
+} from '@/lib/messages'
 import { whatsappLink } from '@/lib/phone'
 import { useState } from 'react'
-
-const LANGUAGE_KEY = 'message_language'
 
 interface MessageComposerProps {
     phone: string | null
@@ -20,16 +25,14 @@ interface MessageComposerProps {
 export default function MessageComposer({ phone, data, kinds, initialKind, onClose, onOpened }: MessageComposerProps) {
     const { text } = useText()
     const [kind, setKind] = useState(initialKind)
-    const [language, setLanguage] = useState<MessageLanguage>(() =>
-        localStorage.getItem(LANGUAGE_KEY) === 'fr' ? 'fr' : 'ar'
-    )
+    const [language, setLanguage] = useState(savedMessageLanguage)
     const [body, setBody] = useState(() => buildMessage(initialKind, language, data))
     const link = whatsappLink(phone, body)
 
     const choose = (nextKind: MessageKind, nextLanguage: MessageLanguage) => {
         setKind(nextKind)
         setLanguage(nextLanguage)
-        localStorage.setItem(LANGUAGE_KEY, nextLanguage)
+        saveMessageLanguage(nextLanguage)
         setBody(buildMessage(nextKind, nextLanguage, data))
     }
 
@@ -64,7 +67,7 @@ export default function MessageComposer({ phone, data, kinds, initialKind, onClo
                     options={kinds.map(value => ({ value, label: text.message.kinds[value] }))}
                 />
                 <Tabs
-                    label={text.nav.settings}
+                    label={text.settings.language}
                     value={language}
                     onChange={next => choose(kind, next)}
                     options={[

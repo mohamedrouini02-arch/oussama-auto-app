@@ -6,7 +6,7 @@ export default function ServiceWorkerUnregister() {
     useEffect(() => {
         if ('serviceWorker' in navigator) {
             navigator.serviceWorker.getRegistrations().then(function (registrations) {
-                for (let registration of registrations) {
+                for (const registration of registrations) {
                     console.log('Unregistering Service Worker:', registration)
                     registration.unregister()
                 }

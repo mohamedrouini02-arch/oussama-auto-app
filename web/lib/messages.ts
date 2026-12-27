@@ -1,3 +1,6 @@
+import { StockCar } from '@/lib/leads'
+import { trackingUrl, websiteCarUrl } from '@/lib/website'
+
 export type MessageLanguage = 'ar' | 'fr'
 
 export const LEAD_MESSAGES = ['first', 'follow_up', 'last_try'] as const
@@ -16,7 +19,7 @@ export interface MessageData {
 const money = (amount = 0) => amount.toLocaleString('fr-FR').replace(/\s/g, ' ')
 
 const AR: Record<MessageKind, (d: MessageData) => string> = {
-    first: d => `السلام عليكم ${d.name || ''}، معك OUSSAMA AUTO.\nوصلنا طلبك على سيارة ${d.car || ''}${d.reference ? ` (رقم ${d.reference})` : ''}.\nهل مازلت مهتما؟ أعطنا اللون والسنة والعداد المطلوب ونرسل لك السيارات المتوفرة في كوريا.`,
+    first: d => `السلام عليكم ${d.name || ''}، معك OUSSAMA AUTO.\nوصلنا طلبك على سيارة ${d.car || ''}${d.reference ? ` (رقم ${d.reference})` : ''}.\nهل مازلت مهتما؟ أعطنا اللون والسنة والعداد المطلوب ونرسل لك السيارات المتوفرة في كوريا.${d.reference ? `\nتابع طلبك هنا: ${trackingUrl(d.reference)}` : ''}`,
     follow_up: d => `السلام عليكم ${d.name || ''}، معك OUSSAMA AUTO.\nنتابع معك بخصوص سيارة ${d.car || ''}. هل قررت، أو تحتاج معلومات أخرى عن السعر أو الشحن؟`,
     last_try: d => `السلام عليكم ${d.name || ''}، معك OUSSAMA AUTO.\nلم نتلق ردك بخصوص سيارة ${d.car || ''}. إذا مازلت مهتما أجبنا هنا، وإلا سنغلق الطلب. شكرا لك.`,
     documents: d => `السلام عليكم ${d.name || ''}، معك OUSSAMA AUTO.\nلإكمال ملف سيارتك ${d.car || ''} نحتاج منك صورة واضحة لبطاقة التعريف من الوجهين أو جواز السفر، مع العنوان والرمز البريدي.`,
@@ -28,7 +31,7 @@ const AR: Record<MessageKind, (d: MessageData) => string> = {
 }
 
 const FR: Record<MessageKind, (d: MessageData) => string> = {
-    first: d => `Bonjour ${d.name || ''}, ici OUSSAMA AUTO.\nNous avons bien reçu votre demande pour ${d.car || ''}${d.reference ? ` (n° ${d.reference})` : ''}.\nÊtes-vous toujours intéressé(e) ? Dites-nous la couleur, l'année et le kilométrage souhaités et nous vous envoyons les voitures disponibles en Corée.`,
+    first: d => `Bonjour ${d.name || ''}, ici OUSSAMA AUTO.\nNous avons bien reçu votre demande pour ${d.car || ''}${d.reference ? ` (n° ${d.reference})` : ''}.\nÊtes-vous toujours intéressé(e) ? Dites-nous la couleur, l'année et le kilométrage souhaités et nous vous envoyons les voitures disponibles en Corée.${d.reference ? `\nSuivez votre demande ici : ${trackingUrl(d.reference)}` : ''}`,
     follow_up: d => `Bonjour ${d.name || ''}, ici OUSSAMA AUTO.\nNous revenons vers vous pour ${d.car || ''}. Avez-vous pris votre décision, ou souhaitez-vous plus d'informations sur le prix ou le transport ?`,
     last_try: d => `Bonjour ${d.name || ''}, ici OUSSAMA AUTO.\nNous n'avons pas eu votre réponse pour ${d.car || ''}. Si vous êtes toujours intéressé(e), répondez-nous ici, sinon nous clôturons la demande. Merci.`,
     documents: d => `Bonjour ${d.name || ''}, ici OUSSAMA AUTO.\nPour compléter le dossier de votre ${d.car || ''}, envoyez-nous une photo claire de votre carte d'identité recto verso ou de votre passeport, avec votre adresse et votre code postal.`,
@@ -42,4 +45,31 @@ const FR: Record<MessageKind, (d: MessageData) => string> = {
 export function buildMessage(kind: MessageKind, language: MessageLanguage, data: MessageData) {
     const trimmed = { ...data, name: data.name?.trim(), car: data.car?.trim() }
     return (language === 'ar' ? AR : FR)[kind](trimmed).replace(/ +/g, ' ').replace(/ ([،,])/g, '$1')
+}
+
+const LANGUAGE_KEY = 'message_language'
+
+/** The language last used for a client message, kept on this device. */
+export const savedMessageLanguage = (): MessageLanguage => (localStorage.getItem(LANGUAGE_KEY) === 'fr' ? 'fr' : 'ar')
+export const saveMessageLanguage = (language: MessageLanguage) => localStorage.setItem(LANGUAGE_KEY, language)
+
+/** Presents one stock car. Details that are not filled in are left out. */
+export function buildCarMessage(car: StockCar, language: MessageLanguage) {
+    const isArabic = language === 'ar'
+    const line = (arabic: string, french: string, value: string | number | null | undefined) =>
+        value ? `${isArabic ? arabic : french}: ${value}` : ''
+    const currency = car.currency && car.currency !== 'DZD' ? car.currency : isArabic ? 'دج' : 'DA'
+
+    return [
+        isArabic ? 'السلام عليكم، معك OUSSAMA AUTO.\nهذه سيارة متوفرة قد تناسبك:' : 'Bonjour, ici OUSSAMA AUTO.\nVoici une voiture disponible qui peut vous convenir :',
+        '',
+        `${car.brand} ${car.model} ${car.trim || ''} ${car.year}`.replace(/ +/g, ' '),
+        line('العداد', 'Kilométrage', car.mileage && `${money(car.mileage)} km`),
+        line('اللون', 'Couleur', car.color),
+        line('السعر', 'Prix', car.selling_price && `${money(car.selling_price)} ${currency}`),
+        '',
+        isArabic ? `الصور والتفاصيل: ${websiteCarUrl(car.id)}` : `Photos et détails : ${websiteCarUrl(car.id)}`,
+    ]
+        .filter((text, index, lines) => text || lines[index - 1])
+        .join('\n')
 }

@@ -241,6 +241,8 @@ export interface Database {
                     id_card_url: string | null
                     id_card_number: string | null
                     id_card_back_url: string | null
+                    shipping_provider: string | null
+                    shipment_month: string | null
                     added_by: string | null
                 }
                 Insert: {
@@ -842,6 +844,7 @@ export interface Database {
                     carrier: string | null
                     vessel: string | null
                     tracking_number: string | null
+                    files_deadline: string | null
                     departure_date: string | null
                     eta: string | null
                 }
@@ -856,6 +859,7 @@ export interface Database {
                     carrier?: string | null
                     vessel?: string | null
                     tracking_number?: string | null
+                    files_deadline?: string | null
                     departure_date?: string | null
                     eta?: string | null
                 }
@@ -870,6 +874,7 @@ export interface Database {
                     carrier?: string | null
                     vessel?: string | null
                     tracking_number?: string | null
+                    files_deadline?: string | null
                     departure_date?: string | null
                     eta?: string | null
                 }
