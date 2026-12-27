@@ -33,11 +33,11 @@ export default function PaymentsPanel({ sale, payments, onChanged }: PaymentsPan
             }
             flush
         >
-            <div className="px-4 py-4 sm:px-5">
+            <div className="px-5 pt-3 pb-5 sm:px-6">
                 <p className="text-xs text-muted">{left > 0 ? text.sales.left : text.sales.fullyPaid}</p>
-                <Money amount={left > 0 ? left : sale.amount} millions className="font-display text-3xl font-semibold" />
-                <div className="mt-4 h-1.5 overflow-hidden rounded-[2px] bg-raised" aria-hidden>
-                    <div className="h-full bg-ok" style={{ width: `${share}%` }} />
+                <Money amount={left > 0 ? left : sale.amount} millions className="wide text-3xl whitespace-normal sm:text-4xl" />
+                <div className="mt-5 h-3 overflow-hidden rounded-full bg-raised" aria-hidden>
+                    <div className="h-full rounded-full bg-ok transition-[width] duration-300 ease-glide" style={{ width: `${share}%` }} />
                 </div>
                 <div className="mt-2 flex flex-wrap justify-between gap-2 text-sm text-muted">
                     <span>
@@ -51,9 +51,9 @@ export default function PaymentsPanel({ sale, payments, onChanged }: PaymentsPan
             {payments.length === 0 ? (
                 <Empty>{text.sales.noPayments}</Empty>
             ) : (
-                <ul className="divide-y divide-line border-t border-line">
+                <ul className="mx-2 mb-2 space-y-1">
                     {payments.map(payment => (
-                        <li key={payment.id} className="flex items-start justify-between gap-4 px-4 py-3 text-sm sm:px-5">
+                        <li key={payment.id} className="flex items-start justify-between gap-4 rounded-md bg-field px-4 py-3 text-sm">
                             <span className="min-w-0">
                                 <span className="block">{formatDate(payment.paid_at)}</span>
                                 <span dir="auto" className="block text-xs text-muted">

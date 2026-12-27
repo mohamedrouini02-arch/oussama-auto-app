@@ -45,7 +45,7 @@ export default function ManifestTemplate({ shipment, sales }: { shipment: string
                 <tbody>
                     {sales.map((sale, index) => (
                         <tr key={sale.id} className="break-inside-avoid border-b border-[#d9dcde] align-top">
-                            <td className="py-3 font-display font-semibold">{index + 1}</td>
+                            <td className="py-3 font-semibold">{index + 1}</td>
                             <td contentEditable suppressContentEditableWarning className="py-3 pe-4">
                                 <Line label="Name" value={sale.customer_name} />
                                 <Line label="Address" value={sale.customer_address} />

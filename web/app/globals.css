@@ -4,41 +4,46 @@
 @custom-variant dark (&:where(.dark, .dark *));
 
 :root {
-  --page: #f1f2f2;
+  --page: #f3f5f6;
   --surface: #ffffff;
-  --raised: #e9ebeb;
-  --ink: #17191c;
-  --muted: #5b6167;
-  --line: #d9dcde;
-  --brand: #ff5f0f;
+  --raised: #e8edef;
+  --ink: #0e1113;
+  --muted: #5a636b;
+  --line: #e1e6e9;
+  --field: #eef2f4;
+  --brand: #ff5a0a;
   --brand-text: #b83a00;
-  --brand-tint: #ffeee5;
-  --ok: #12733f;
-  --ok-tint: #e3f2e9;
+  --brand-tint: #ffe9de;
+  --ok: #0f6b3a;
+  --ok-tint: #dcf3e5;
   --warn: #7a4f00;
-  --warn-tint: #fbf0d6;
+  --warn-tint: #ffefc7;
   --danger: #b3261e;
-  --danger-tint: #fbe9e7;
-  --asphalt: #17191c;
+  --danger-tint: #fde5e2;
+  --menu: #0e1113;
+  --pill: var(--surface);
+  --lift: 0 24px 60px -28px rgb(14 17 19 / 0.35);
   color-scheme: light;
 }
 
 .dark {
-  --page: #101214;
-  --surface: #17191c;
-  --raised: #24282c;
-  --ink: #f1f2f2;
-  --muted: #a3a9ae;
-  --line: #30353a;
-  --brand-text: #ff8d52;
-  --brand-tint: #3a2013;
-  --ok: #58c78d;
-  --ok-tint: #14301f;
-  --warn: #e3b75a;
-  --warn-tint: #33280f;
-  --danger: #ff8a80;
-  --danger-tint: #3a1a18;
-  --asphalt: #0a0b0c;
+  --page: #0e1113;
+  --surface: #181d21;
+  --raised: #262d32;
+  --ink: #f3f5f6;
+  --muted: #a1abb2;
+  --line: #2a3136;
+  --field: #232a2f;
+  --brand-text: #ff9460;
+  --brand-tint: #3d2014;
+  --ok: #5fd398;
+  --ok-tint: #12331f;
+  --warn: #ffc95c;
+  --warn-tint: #38290c;
+  --danger: #ff9187;
+  --danger-tint: #401b18;
+  --menu: #181d21;
+  --lift: 0 24px 60px -28px rgb(0 0 0 / 0.8);
   color-scheme: dark;
 }
 
@@ -58,22 +63,81 @@
   --color-warn-tint: var(--warn-tint);
   --color-danger: var(--danger);
   --color-danger-tint: var(--danger-tint);
-  --color-asphalt: var(--asphalt);
+  --color-field: var(--field);
+  /* Buttons and selects: white on the page, tinted on a white surface. */
+  --color-pill: var(--pill);
+  --color-menu: var(--menu);
+  /* Stage colours keep their value in dark mode: ink text on all but the sea. */
+  --color-night: #0e1113;
+  --color-sun: #ffc53a;
+  --color-ice: #cfe0ea;
+  --color-sea: #0a3445;
   --font-sans: var(--font-text), "Segoe UI", Tahoma, sans-serif;
-  --font-display: var(--font-heading), var(--font-text), sans-serif;
-  --radius-sm: 4px;
-  --radius-md: 6px;
-  --radius-lg: 6px;
-  --radius-xl: 6px;
-  --radius-2xl: 6px;
+  --font-number: var(--font-wide), var(--font-text), sans-serif;
+  --radius-sm: 10px;
+  --radius-md: 18px;
+  --radius-lg: 28px;
+  --shadow-lift: var(--lift);
+  --ease-glide: cubic-bezier(0.2, 0.8, 0.2, 1);
+  --animate-rise: rise 0.3s var(--ease-glide) both;
+  --animate-drive: drive 0.3s var(--ease-glide) both;
 }
 
 body {
   @apply bg-page text-ink font-sans antialiased;
 }
 
+@keyframes rise {
+  from {
+    opacity: 0;
+    transform: translateY(14px);
+  }
+}
+
+@keyframes drive {
+  from {
+    opacity: 0;
+    transform: translateX(56px);
+  }
+}
+
+/* What stands on a white surface. */
+.on-surface {
+  --pill: var(--field);
+}
+
+/* Archivo at its widest cut, for model names and large numbers. */
+.wide {
+  font-family: var(--font-number);
+  font-stretch: 125%;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+}
+
+/* Dialogs glide in and out from the bottom edge. */
+dialog {
+  transition:
+    transform 0.28s var(--ease-glide),
+    opacity 0.2s;
+}
+
+dialog::backdrop {
+  transition: opacity 0.2s;
+}
+
+@starting-style {
+  dialog[open] {
+    opacity: 0;
+    transform: translateY(32px);
+  }
+
+  dialog[open]::backdrop {
+    opacity: 0;
+  }
+}
+
 h1, h2, h3 {
-  @apply font-display;
+  @apply font-sans;
   text-wrap: balance;
 }
 
@@ -86,6 +150,7 @@ h1, h2, h3 {
   * {
     transition-duration: 0.01ms !important;
     animation-duration: 0.01ms !important;
+    animation-delay: 0s !important;
   }
 }
 

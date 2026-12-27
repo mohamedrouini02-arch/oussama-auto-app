@@ -1,19 +1,22 @@
 'use client'
 
 import CurrencyConverter from '@/components/CurrencyConverter'
-import { Badge, ButtonLink, Empty, LoadState, Money, Page, Panel } from '@/components/ui'
-import { RouteMark } from '@/components/ui/RouteLine'
+import { ButtonLink, formatNumber, LoadState, Money, Page } from '@/components/ui'
+import { CarThumb, GroundShadow } from '@/components/ui/CarCut'
+import { SeaMap, voyageProgress } from '@/components/ui/SeaMap'
+import { Stage, StageColor } from '@/components/ui/Stage'
 import { useAsyncData } from '@/hooks/useAsyncData'
 import { usePermissions } from '@/hooks/usePermissions'
 import { useText } from '@/hooks/useText'
 import { daysSince, dueLeads, Lead, leadBudget, leadCar } from '@/lib/leads'
-import { isOpenSale, missingItems, remaining, Sale, saleCar, saleStage, Shipment, ShipmentStatus } from '@/lib/sales'
+import { carCut } from '@/lib/car-cut'
+import { isOpenSale, missingItems, remaining, Sale, saleCar, saleStage, Shipment } from '@/lib/sales'
 import { fetchLeads, fetchSales, fetchShipments, fetchUnreadMessageCount } from '@/lib/workflow-api'
-import { Phone, Plus } from 'lucide-react'
+import { ArrowUpRight, Phone, Plus } from 'lucide-react'
 import Link from 'next/link'
 import { ReactNode } from 'react'
 
-const ROWS = 5
+const ROWS = 4
 
 export default function TodayPage() {
     const { text, formatDate } = useText()
@@ -66,177 +69,230 @@ export default function TodayPage() {
                 </>
             }
         >
-            <div className="space-y-4">
-                <dl className="grid grid-cols-2 gap-px overflow-hidden rounded-md border border-line bg-line lg:grid-cols-4">
-                    <Figure label={text.today.leadsDue} href="/orders">
-                        {due.length}
-                    </Figure>
-                    {isAdmin && (
-                        <>
-                            <Figure label={text.today.moneyDue} href="/sales?show=unpaid">
-                                <Money amount={toCollect} />
-                            </Figure>
-                            <Figure label={text.today.carsMoving} href="/shipments">
-                                {onTheWay.length}
-                            </Figure>
-                        </>
-                    )}
-                    <Figure label={text.today.unread} href="/messages">
-                        {data.unread}
-                    </Figure>
-                </dl>
-
-                <div className="grid items-start gap-4 lg:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)]">
-                    <div className="space-y-4">
-                        <Panel
-                            title={text.today.callList}
-                            aside={
-                                due.length > 0 && (
-                                    <ButtonLink small look="primary" href="/orders/call">
-                                        <Phone className="h-4 w-4" aria-hidden />
-                                        {text.today.startCalling}
-                                    </ButtonLink>
-                                )
-                            }
-                            flush
-                        >
-                            <Rows items={due} empty={text.today.noLeadsDue} moreHref="/orders" render={lead => <LeadRow key={lead.id} lead={lead} />} />
-                        </Panel>
-                        {isAdmin && (
-                            <>
-                                <Panel title={text.today.moneyTitle} flush>
-                                    <Rows
-                                        items={unpaid}
-                                        empty={text.today.noMoney}
-                                        moreHref="/sales?show=unpaid"
-                                        render={sale => (
-                                            <SaleRow key={sale.id} sale={sale}>
-                                                <Money amount={remaining(sale)} className="font-display font-semibold" />
-                                            </SaleRow>
-                                        )}
-                                    />
-                                </Panel>
-                                <Panel title={text.today.incomplete} aside={incomplete.length > 0 && <Badge tone="warn">{incomplete.length}</Badge>} flush>
-                                    <Rows
-                                        items={incomplete}
-                                        empty={text.today.noIncomplete}
-                                        moreHref="/sales?show=incomplete"
-                                        render={sale => (
-                                            <SaleRow key={sale.id} sale={sale}>
-                                                <span className="max-w-44 text-end text-xs text-warn">
-                                                    {missingItems(sale)
-                                                        .map(item => text.sales.missing[item])
-                                                        .join(', ')}
-                                                </span>
-                                            </SaleRow>
-                                        )}
-                                    />
-                                </Panel>
-                            </>
-                        )}
-                    </div>
-                    <div className="space-y-4">
-                        {isAdmin && (
-                            <Panel title={text.today.shipments} flush>
-                                <Rows
-                                    items={shipments}
-                                    empty={text.today.noShipments}
-                                    moreHref="/shipments"
-                                    render={shipment => (
-                                        <ShipmentRow key={shipment.id} shipment={shipment} cars={data.sales.filter(sale => sale.batch_name === shipment.name).length} />
-                                    )}
-                                />
-                            </Panel>
-                        )}
-                        <CurrencyConverter />
-                    </div>
+            <div className="grid gap-3 lg:grid-cols-12">
+                <Stage color="brand" className={isAdmin ? 'lg:col-span-5' : 'lg:col-span-7'}>
+                    <LeadsArea due={due} />
+                </Stage>
+                {isAdmin && (
+                    <>
+                        <Stage color="sea" order={1} className="lg:col-span-7">
+                            <SeaArea shipments={shipments} sales={data.sales} moving={onTheWay.length} />
+                        </Stage>
+                        <Subject color="sun" order={2} label={text.today.moneyDue} href="/sales?show=unpaid" figure={formatNumber(toCollect)} unit="DA">
+                            <Rows
+                                items={unpaid}
+                                empty={text.today.noMoney}
+                                render={sale => (
+                                    <SaleRow key={sale.id} sale={sale}>
+                                        <Money amount={remaining(sale)} className="text-sm font-semibold" />
+                                    </SaleRow>
+                                )}
+                            />
+                        </Subject>
+                        <Subject color="ice" order={3} label={text.today.incomplete} href="/sales?show=incomplete" figure={incomplete.length}>
+                            <Rows
+                                items={incomplete}
+                                empty={text.today.noIncomplete}
+                                render={sale => (
+                                    <SaleRow key={sale.id} sale={sale}>
+                                        <>
+                                            <span className="wide text-xl sm:hidden">{missingItems(sale).length}</span>
+                                            <span className="hidden max-w-44 truncate text-end text-xs sm:block">
+                                                {missingItems(sale)
+                                                    .map(item => text.sales.missing[item])
+                                                    .join(', ')}
+                                            </span>
+                                        </>
+                                    </SaleRow>
+                                )}
+                            />
+                        </Subject>
+                    </>
+                )}
+                <div className={isAdmin ? 'lg:col-span-7' : 'lg:col-span-5'}>
+                    <CurrencyConverter />
                 </div>
+                <Link href="/messages" className="group flex flex-col justify-between gap-4 rounded-lg bg-surface p-5 sm:p-6 lg:col-span-5">
+                    <span className="flex items-start justify-between gap-4">
+                        <span className="text-lg font-semibold">{text.today.unread}</span>
+                        <Arrow />
+                    </span>
+                    <span className="wide text-7xl leading-[0.9] lg:text-[11rem]">{data.unread}</span>
+                </Link>
             </div>
         </Page>
     )
 }
 
-const Figure = ({ label, href, children }: { label: string; href: string; children: ReactNode }) => (
-    <Link href={href} className="flex flex-col bg-surface px-4 py-4 hover:bg-raised sm:px-5">
-        <dt className="text-xs text-muted">{label}</dt>
-        <dd className="mt-1 font-display text-lg font-semibold tabular-nums sm:text-2xl">{children}</dd>
-    </Link>
+const Arrow = () => (
+    <span className="grid h-11 w-11 shrink-0 place-items-center rounded-full bg-night text-white transition-transform duration-200 ease-glide group-hover:scale-110">
+        <ArrowUpRight className="h-5 w-5 rtl:-scale-x-100" aria-hidden />
+    </span>
+)
+
+function LeadsArea({ due }: { due: Lead[] }) {
+    const { text } = useText()
+    // The car most of these clients ask for stands in the picture.
+    const wanted = new Map<string, number>()
+    for (const lead of due) {
+        const cut = carCut(leadCar(lead))
+        if (cut) wanted.set(cut, (wanted.get(cut) || 0) + 1)
+    }
+    const picture = [...wanted].sort((a, b) => b[1] - a[1])[0]?.[0]
+
+    return (
+        <div className="flex h-full flex-col p-5 sm:p-6">
+            <Link href="/orders" className="text-lg font-semibold">
+                {text.today.leadsDue}
+            </Link>
+            <div className="relative mt-1 mb-4 min-h-44 flex-1 sm:min-h-56">
+                <p className="wide text-[8.5rem] leading-[0.9] sm:text-[11rem]">{due.length}</p>
+                {picture && (
+                    <div className="absolute -end-8 bottom-0 w-[68%] animate-drive sm:w-[74%]">
+                        <GroundShadow />
+                        <img src={picture} alt="" className="relative w-full" />
+                    </div>
+                )}
+            </div>
+            {due.length === 0 ? (
+                <p className="text-sm">{text.today.noLeadsDue}</p>
+            ) : (
+                <>
+                    <ul className="mb-4 grid grid-cols-2 gap-x-4 gap-y-2">
+                        {due.slice(0, 4).map(lead => (
+                            <li key={lead.id} className="min-w-0">
+                                <Link href={`/orders/details?id=${lead.id}`} className="block hover:underline">
+                                    <span dir="auto" className="block truncate text-sm font-semibold">
+                                        {lead.customer_name}
+                                    </span>
+                                    <bdi className="block truncate text-xs">
+                                        {[leadCar(lead), leadBudget(lead)].filter(Boolean).join(', ') || text.common.daysAgo(daysSince(lead.created_at))}
+                                    </bdi>
+                                </Link>
+                            </li>
+                        ))}
+                    </ul>
+                    <ButtonLink look="ink" href="/orders/call" className="self-start">
+                        <Phone className="h-4 w-4" aria-hidden />
+                        {text.today.startCalling}
+                    </ButtonLink>
+                </>
+            )}
+        </div>
+    )
+}
+
+interface SeaAreaProps {
+    shipments: Shipment[]
+    sales: Sale[]
+    moving: number
+}
+
+function SeaArea({ shipments, sales, moving }: SeaAreaProps) {
+    const { text } = useText()
+    const voyages = shipments.flatMap(shipment => {
+        const progress = voyageProgress(shipment)
+        return progress === null ? [] : [{ name: shipment.name, progress }]
+    })
+    return (
+        <div className="flex h-full flex-col">
+            <div className="relative z-10 flex items-start justify-between p-5 pb-0 sm:p-6 sm:pb-0">
+                <Link href="/shipments" className="text-lg font-semibold">
+                    {text.today.carsMoving}
+                </Link>
+                <p className="wide text-7xl leading-[0.9]">{moving}</p>
+            </div>
+            <SeaMap voyages={voyages} className="mt-3 w-full flex-1 mask-t-from-70% sm:-mt-12" />
+            {shipments.length === 0 ? (
+                <p className="p-6 text-sm">{text.today.noShipments}</p>
+            ) : (
+                <ul className="grid gap-2 p-3 sm:grid-cols-3">
+                    {shipments.slice(0, 3).map(shipment => (
+                        <ShipmentItem key={shipment.id} shipment={shipment} cars={sales.filter(sale => sale.batch_name === shipment.name).length} />
+                    ))}
+                </ul>
+            )}
+        </div>
+    )
+}
+
+function ShipmentItem({ shipment, cars }: { shipment: Shipment; cars: number }) {
+    const { text, formatDate } = useText()
+    const day = (value: string) => formatDate(value, { day: 'numeric', month: 'short' })
+    const isLate = !!shipment.eta && shipment.status === 'shipped' && new Date(shipment.eta) < new Date(new Date().toDateString())
+    return (
+        <li>
+            <Link href="/shipments" className="block h-full rounded-md bg-white/10 px-4 py-3 transition-colors hover:bg-white/20">
+                <span className="flex items-baseline justify-between gap-2">
+                    <bdi className="truncate text-sm font-semibold">{shipment.name}</bdi>
+                    <span className="text-xs whitespace-nowrap">{text.stage[shipment.status as 'preparing']}</span>
+                </span>
+                <span className="block text-xs text-white/75">
+                    {text.common.cars(cars)}
+                    {shipment.eta && `, ${day(shipment.eta)}`}
+                </span>
+                {shipment.status === 'preparing' && shipment.files_deadline && (
+                    <span className="block text-xs text-sun">
+                        {text.shipments.deadline}: {day(shipment.files_deadline)}
+                    </span>
+                )}
+                {isLate && <span className="block text-xs text-sun">{text.today.late}</span>}
+            </Link>
+        </li>
+    )
+}
+
+interface SubjectProps {
+    color: StageColor
+    order: number
+    label: string
+    href: string
+    figure: ReactNode
+    unit?: string
+    children: ReactNode
+}
+
+const Subject = ({ color, order, label, href, figure, unit, children }: SubjectProps) => (
+    <Stage color={color} order={order} className="flex flex-col lg:col-span-6">
+        <Link href={href} className="group relative block p-5 pb-4 sm:p-6 sm:pb-4">
+            <span>
+                <span className="block text-lg font-semibold">{label}</span>
+                <span className="wide mt-6 block text-[2.3rem] sm:mt-3 leading-none sm:text-5xl">
+                    <bdi>
+                        {figure}
+                        {unit && <span className="ms-2 text-xl">{unit}</span>}
+                    </bdi>
+                </span>
+            </span>
+            <span className="absolute end-5 top-5">
+                <Arrow />
+            </span>
+        </Link>
+        {children}
+    </Stage>
 )
 
 interface RowsProps<T> {
     items: T[]
     empty: string
-    moreHref: string
     render: (item: T) => ReactNode
 }
 
-function Rows<T>({ items, empty, moreHref, render }: RowsProps<T>) {
-    const { text } = useText()
-    if (items.length === 0) return <Empty>{empty}</Empty>
-    return (
-        <>
-            <ul className="divide-y divide-line">{items.slice(0, ROWS).map(render)}</ul>
-            {items.length > ROWS && (
-                <Link href={moreHref} className="block border-t border-line px-4 py-3 text-center text-sm text-muted hover:bg-raised hover:text-ink">
-                    {text.common.showMore} ({items.length - ROWS})
-                </Link>
-            )}
-        </>
-    )
-}
-
-const ROW = 'flex min-h-14 items-center justify-between gap-4 px-4 py-2.5 hover:bg-raised sm:px-5'
-
-function LeadRow({ lead }: { lead: Lead }) {
-    const { text } = useText()
-    return (
-        <li>
-            <Link href={`/orders/details?id=${lead.id}`} className={ROW}>
-                <span className="min-w-0">
-                    <span dir="auto" className="block truncate text-sm font-medium">
-                        {lead.customer_name}
-                    </span>
-                    <bdi className="block truncate text-xs text-muted">{[leadCar(lead), leadBudget(lead)].filter(Boolean).join(', ')}</bdi>
-                </span>
-                <span className="shrink-0 text-xs text-muted">{text.common.daysAgo(daysSince(lead.created_at))}</span>
-            </Link>
-        </li>
-    )
-}
+const Rows = <T,>({ items, empty, render }: RowsProps<T>) =>
+    items.length === 0 ? <p className="px-6 pb-6 text-sm">{empty}</p> : <ul className="px-2 pb-2 sm:px-3 sm:pb-3">{items.slice(0, ROWS).map(render)}</ul>
 
 const SaleRow = ({ sale, children }: { sale: Sale; children: ReactNode }) => (
     <li>
-        <Link href={`/sales/details?id=${sale.id}`} className={ROW}>
-            <span className="min-w-0">
-                <bdi className="block truncate text-sm font-medium">{saleCar(sale)}</bdi>
-                <bdi className="block truncate text-xs text-muted">{sale.customer_name}</bdi>
+        <Link
+            href={`/sales/details?id=${sale.id}`}
+            className="flex min-h-15 items-center justify-between gap-3 rounded-md px-3 py-1.5 transition-colors hover:bg-white/35"
+        >
+            <CarThumb model={sale.car_model} />
+            <span className="min-w-0 flex-1">
+                <bdi className="block truncate text-sm font-semibold">{saleCar(sale)}</bdi>
+                <bdi className="block truncate text-xs">{sale.customer_name}</bdi>
             </span>
             {children}
         </Link>
     </li>
 )
-
-function ShipmentRow({ shipment, cars }: { shipment: Shipment; cars: number }) {
-    const { text, formatDate } = useText()
-    const isLate = !!shipment.eta && shipment.status === 'shipped' && new Date(shipment.eta) < new Date(new Date().toDateString())
-    return (
-        <li>
-            <Link href="/shipments" className={ROW}>
-                <span className="min-w-0">
-                    <bdi className="block truncate text-sm font-medium">{shipment.name}</bdi>
-                    <span className="block text-xs text-muted">
-                        {text.common.cars(cars)}
-                        {shipment.eta && `, ${formatDate(shipment.eta, { day: 'numeric', month: 'short' })}`}
-                    </span>
-                    {shipment.status === 'preparing' && shipment.files_deadline && (
-                        <span className="block text-xs text-warn">
-                            {text.shipments.deadline}: {formatDate(shipment.files_deadline, { day: 'numeric', month: 'short' })}
-                        </span>
-                    )}
-                    {isLate && <span className="block text-xs text-warn">{text.today.late}</span>}
-                </span>
-                <RouteMark stage={shipment.status as ShipmentStatus} />
-            </Link>
-        </li>
-    )
-}

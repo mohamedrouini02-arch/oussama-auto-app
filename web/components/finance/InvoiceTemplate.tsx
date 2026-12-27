@@ -59,7 +59,7 @@ export default function InvoiceTemplate({ data }: { data: PaperData }) {
                 <div className="mt-8 flex items-end justify-between border-b-4 border-[#ff5f0f] pb-3">
                     <h1 className="text-2xl font-semibold">Bon de commande</h1>
                     <p className="text-end">
-                        N° <Editable className="font-display text-lg font-semibold">{data.orderNumber}</Editable>
+                        N° <Editable className="text-lg font-semibold">{data.orderNumber}</Editable>
                         <br />
                         Date : <Editable>{data.date}</Editable>
                     </p>
@@ -103,7 +103,7 @@ export default function InvoiceTemplate({ data }: { data: PaperData }) {
                             </table>
                             <p className={clsx('mt-3 flex items-center justify-between px-3 py-2.5', left > 0 ? 'bg-[#17191c] text-white' : 'bg-[#f1f2f2]')}>
                                 Reste à payer
-                                <Editable className="font-display text-base font-semibold">{money(left)}</Editable>
+                                <Editable className="text-base font-semibold">{money(left)}</Editable>
                             </p>
                             <p className="mt-4 flex gap-5">
                                 <Choice checked={isCash}>Espèces</Choice>

@@ -4,6 +4,9 @@ import MessageComposer from '@/components/MessageComposer'
 import CostPanel from '@/components/sales/CostPanel'
 import PaymentsPanel from '@/components/sales/PaymentsPanel'
 import { Badge, Button, buttonClass, ButtonLink, ErrorNote, Fact, LoadState, Page, Panel } from '@/components/ui'
+import { GroundShadow } from '@/components/ui/CarCut'
+import { Stage, STAGE_COLOR } from '@/components/ui/Stage'
+import { carCut } from '@/lib/car-cut'
 import ConfirmButton from '@/components/ui/ConfirmButton'
 import { RouteLine } from '@/components/ui/RouteLine'
 import { withQuery } from '@/components/ui/with-query'
@@ -20,7 +23,7 @@ import {
     fetchShipments,
     setSaleStage,
 } from '@/lib/workflow-api'
-import { MessageCircle, Phone } from 'lucide-react'
+import { ArrowLeft, MessageCircle, Phone } from 'lucide-react'
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 import { useState } from 'react'
@@ -72,43 +75,40 @@ function SaleDetails({ query }: { query: URLSearchParams }) {
     }
 
     return (
-        <Page
-            title={saleCar(sale)}
-            subtitle={
-                <span className="flex flex-wrap items-center gap-2">
-                    {sale.order_number && <bdi>#{sale.order_number}</bdi>}
-                    <bdi>{sale.customer_name}</bdi>
-                    {stage === 'cancelled' && <Badge tone="danger">{text.stage.cancelled}</Badge>}
-                </span>
-            }
-            back={{ href: '/sales', label: text.sales.title }}
-            actions={
-                <>
-                    <Button look="whatsapp" onClick={() => setMessage(suggestedMessage(sale))}>
-                        <MessageCircle className="h-4 w-4" aria-hidden />
-                        {text.common.message}
-                    </Button>
-                    <a href={`tel:${sale.customer_phone}`} className={buttonClass()}>
-                        <Phone className="h-4 w-4" aria-hidden />
-                        {text.common.call}
-                    </a>
-                    <ButtonLink href={`/sales/edit?id=${id}`}>{text.common.edit}</ButtonLink>
-                </>
-            }
-        >
-            <div className="space-y-4">
-                {stage !== 'cancelled' && (
-                    <Panel>
-                        <RouteLine stage={stage} onSelect={changeStage} disabled={stageChange.busy} />
-                    </Panel>
-                )}
+        <Page>
+            <div className="space-y-3">
+                <Stage color={STAGE_COLOR[stage]}>
+                    <div className="flex flex-wrap items-center justify-between gap-3 p-4 sm:p-5">
+                        <Link href="/sales" className="inline-flex min-h-11 items-center gap-2 rounded-full pe-3 text-sm font-medium">
+                            <ArrowLeft className="h-5 w-5 rtl:rotate-180" aria-hidden />
+                            {text.sales.title}
+                        </Link>
+                        <div className="flex flex-wrap gap-2">
+                            <Button look="ink" onClick={() => setMessage(suggestedMessage(sale))}>
+                                <MessageCircle className="h-4 w-4" aria-hidden />
+                                {text.common.message}
+                            </Button>
+                            <a href={`tel:${sale.customer_phone}`} className={buttonClass()}>
+                                <Phone className="h-4 w-4" aria-hidden />
+                                {text.common.call}
+                            </a>
+                            <ButtonLink href={`/sales/edit?id=${id}`}>{text.common.edit}</ButtonLink>
+                        </div>
+                    </div>
+                    <CarOnStage sale={sale} cancelled={stage === 'cancelled'} />
+                    {stage !== 'cancelled' && (
+                        <div className="px-2 pt-2 pb-5 sm:px-6">
+                            <RouteLine stage={stage} onSelect={changeStage} disabled={stageChange.busy} />
+                        </div>
+                    )}
+                </Stage>
                 <ErrorNote>{stageChange.error}</ErrorNote>
-                <div className="grid items-start gap-4 lg:grid-cols-2">
-                    <div className="space-y-4">
+                <div className="grid items-start gap-3 lg:grid-cols-2">
+                    <div className="space-y-3">
                         <PaymentsPanel sale={sale} payments={data.payments} onChanged={reload} />
                         <CostPanel key={sale.updated_at} sale={sale} currentRates={data.rates} onChanged={reload} />
                     </div>
-                    <div className="space-y-4">
+                    <div className="space-y-3">
                         <DocumentsPanel sale={sale} />
                         <Panel
                             title={text.sales.client}
@@ -127,7 +127,7 @@ function SaleDetails({ query }: { query: URLSearchParams }) {
                                 <Fact label={text.sales.nin}>{sale.customer_id_card}</Fact>
                                 <Fact label={text.sales.passportNumber}>{sale.passport_number}</Fact>
                                 <Fact label={text.sales.address}>
-                                    {[sale.customer_address, sale.customer_postal_code].filter(Boolean).join(', ')}
+                                    {sale.customer_address && <bdi>{[sale.customer_address, sale.customer_postal_code].filter(Boolean).join(', ')}</bdi>}
                                 </Fact>
                             </dl>
                         </Panel>
@@ -198,6 +198,37 @@ function SaleDetails({ query }: { query: URLSearchParams }) {
     )
 }
 
+/** The car in front of its model name, with the client it belongs to. */
+function CarOnStage({ sale, cancelled }: { sale: Sale; cancelled: boolean }) {
+    const { text } = useText()
+    const picture = carCut(sale.car_model)
+    // "Renault Samsung Arkana" fills the width as "Arkana".
+    const name = (sale.car_model || '').replace(/renault|samsung/gi, '').trim() || sale.car_brand || ''
+    return (
+        <div className="px-5 sm:px-8">
+            <div className="flex flex-wrap items-baseline justify-between gap-x-6 gap-y-1 text-sm sm:text-base">
+                <p className="flex gap-2">
+                    <bdi className="font-semibold">{sale.customer_name}</bdi>
+                    {sale.order_number && <bdi>#{sale.order_number}</bdi>}
+                </p>
+                <p className="flex items-center gap-2">
+                    <bdi>{[sale.car_brand, sale.car_year].filter(Boolean).join(' ')}</bdi>
+                    {cancelled && <Badge tone="danger">{text.stage.cancelled}</Badge>}
+                </p>
+            </div>
+            <h1 dir="ltr" className="wide mt-2 text-center leading-[0.85] whitespace-nowrap uppercase" style={{ fontSize: `min(${96 / Math.max(5, name.length)}cqw, 13rem)` }}>
+                {name}
+            </h1>
+            {picture && (
+                <div className="relative mx-auto -mt-[6cqw] w-[78%] max-w-2xl animate-drive">
+                    <GroundShadow />
+                    <img src={picture} alt="" className="relative mx-auto max-h-80 object-contain" />
+                </div>
+            )}
+        </div>
+    )
+}
+
 function DocumentsPanel({ sale }: { sale: Sale }) {
     const { text } = useText()
     const files = [
@@ -215,13 +246,13 @@ function DocumentsPanel({ sale }: { sale: Sale }) {
                 {files.map(({ label, url }) =>
                     url ? (
                         <a key={label} href={openable(url)} target="_blank" rel="noopener noreferrer" className="block text-xs">
-                            <img src={openable(url)} alt={label} className="mb-1 h-24 w-full rounded-md border border-line bg-raised object-cover" />
+                            <img src={openable(url)} alt={label} className="mb-1 h-24 w-full rounded-md bg-raised object-cover" />
                             {label}
                         </a>
                     ) : (
                         <Link key={label} href={`/sales/edit?id=${sale.id}`} className="block text-xs">
                             <span
-                                className={`mb-1 grid h-24 place-items-center rounded-md border border-dashed ${identityMissing ? 'border-warn bg-warn-tint text-warn' : 'border-line text-muted'}`}
+                                className={`mb-1 grid h-24 place-items-center rounded-md ${identityMissing ? 'bg-warn-tint text-warn' : 'bg-field text-muted'}`}
                             >
                                 {identityMissing ? text.sales.missingFile : text.common.none}
                             </span>

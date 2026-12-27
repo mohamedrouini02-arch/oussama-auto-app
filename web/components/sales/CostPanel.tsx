@@ -90,7 +90,7 @@ export default function CostPanel({ sale, currentRates, onChanged }: CostPanelPr
                         ) : (
                             <>
                                 <p className="text-xs text-muted">{text.sales.profit}</p>
-                                <Money amount={profit} millions className={`font-display text-2xl font-semibold ${profit < 0 ? 'text-danger' : 'text-ok'}`} />
+                                <Money amount={profit} millions className={`text-2xl font-semibold ${profit < 0 ? 'text-danger' : 'text-ok'}`} />
                                 <p className="mt-1 text-xs text-muted">
                                     {text.sales.purchaseDzd}: <Money amount={purchaseDzd || 0} />
                                     {currency !== 'DZD' && <bdi className="block">{text.sales.rates(rates.dzdPerUsdt, rates.krwPerUsdt)}</bdi>}

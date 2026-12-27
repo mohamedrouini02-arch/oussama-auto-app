@@ -3,15 +3,11 @@ import ServiceWorkerUnregister from "@/components/ServiceWorkerUnregister";
 import { ThemeProvider } from "@/components/ThemeProvider";
 import { LanguageProvider } from '@/context/LanguageContext';
 import type { Metadata, Viewport } from "next";
-import { Alexandria, IBM_Plex_Sans_Arabic } from "next/font/google";
+import { Archivo, Readex_Pro } from "next/font/google";
 import "./globals.css";
 
-const heading = Alexandria({ subsets: ["arabic", "latin"], variable: "--font-heading" });
-const body = IBM_Plex_Sans_Arabic({
-  subsets: ["arabic", "latin"],
-  weight: ["400", "500", "600", "700"],
-  variable: "--font-text",
-});
+const text = Readex_Pro({ subsets: ["arabic", "latin", "latin-ext"], variable: "--font-text" });
+const wide = Archivo({ subsets: ["latin"], axes: ["wdth"], variable: "--font-wide" });
 
 export const metadata: Metadata = {
   title: 'Oussama Auto',
@@ -28,7 +24,7 @@ export const metadata: Metadata = {
 };
 
 export const viewport: Viewport = {
-  themeColor: '#17191c',
+  themeColor: '#f3f5f6',
   viewportFit: 'cover',
 };
 
@@ -38,7 +34,7 @@ export default function RootLayout({
   children: React.ReactNode;
 }>) {
   return (
-    <html lang="en" className={`${heading.variable} ${body.variable}`} suppressHydrationWarning>
+    <html lang="en" className={`${text.variable} ${wide.variable}`} suppressHydrationWarning>
       <body suppressHydrationWarning>
         <LanguageProvider>
           <ThemeProvider

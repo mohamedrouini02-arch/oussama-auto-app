@@ -77,11 +77,11 @@ function CarDetails({ query }: { query: URLSearchParams }) {
                             ))}
                         </div>
                     )}
-                    {car.video_url && <video src={car.video_url} controls preload="metadata" className="w-full rounded-md bg-asphalt" />}
+                    {car.video_url && <video src={car.video_url} controls preload="metadata" className="w-full rounded-md bg-night" />}
                 </div>
                 <div className="space-y-4">
                     <Panel>
-                        <Money amount={car.selling_price || 0} millions className="font-display text-3xl font-semibold" />
+                        <Money amount={car.selling_price || 0} millions className="text-3xl font-semibold" />
                         <dl className="mt-5 grid grid-cols-2 gap-4 sm:grid-cols-3">
                             <Fact label={text.stock.mileage}>{car.mileage?.toLocaleString('en-US')}</Fact>
                             <Fact label={text.stock.color}>{car.color}</Fact>

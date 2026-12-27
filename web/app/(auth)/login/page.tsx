@@ -31,7 +31,7 @@ export default function LoginPage() {
 
     return (
         <div className="grid min-h-dvh bg-surface lg:grid-cols-[1.2fr_1fr]">
-            <div className="flex items-center justify-center bg-asphalt px-6 py-10">
+            <div className="flex items-center justify-center bg-night px-6 py-10">
                 <Image src="/logo-wide.png" alt="Oussama Auto" width={600} height={200} className="w-full max-w-md" unoptimized priority />
             </div>
             <div className="flex items-start justify-center px-5 py-10 lg:items-center">

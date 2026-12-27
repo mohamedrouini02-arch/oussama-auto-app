@@ -537,7 +537,7 @@ const ar: UiText = {
     nav: {
         today: 'اليوم',
         leads: 'الزبائن',
-        sales: 'السيارات المباعة',
+        sales: 'المبيعات',
         stock: 'المخزون',
         shipments: 'الشحنات',
         messages: 'الرسائل',

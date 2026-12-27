@@ -53,7 +53,7 @@ export default function CurrencyConverter() {
                 <Input label={text.converter.extra} type="number" min={0} value={extra} onChange={event => setExtra(event.target.value)} />
                 <div aria-live="polite">
                     <p className="text-xs text-muted">{text.converter.total}</p>
-                    <Money amount={(dinars || 0) + (Number(extra) || 0)} millions className="font-display text-2xl font-semibold" />
+                    <Money amount={(dinars || 0) + (Number(extra) || 0)} millions className="wide text-3xl" />
                     <p className="mt-1 text-sm text-muted">
                         {others.map(([name, value]) => (
                             <bdi key={name} className="me-4">

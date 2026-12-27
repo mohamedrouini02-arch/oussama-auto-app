@@ -73,13 +73,13 @@ export default function StockPage() {
                                             )}
                                         </span>
                                         <span className="block p-3">
-                                            <bdi className="block truncate font-display text-sm font-medium">
+                                            <bdi className="block truncate text-sm font-medium">
                                                 {car.brand} {car.model}
                                             </bdi>
                                             <bdi className="block truncate text-xs text-muted">
                                                 {[car.year, car.mileage && `${car.mileage.toLocaleString('en-US')} km`, car.color].filter(Boolean).join(', ')}
                                             </bdi>
-                                            <Money amount={car.selling_price || 0} className="mt-2 block font-display font-semibold" />
+                                            <Money amount={car.selling_price || 0} className="mt-2 block font-semibold" />
                                         </span>
                                     </Link>
                                 </li>

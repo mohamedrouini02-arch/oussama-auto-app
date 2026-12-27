@@ -153,7 +153,7 @@ export default function MoneyPage() {
 const Figure = ({ label, hint, children }: { label: string; hint?: string; children: ReactNode }) => (
     <div className="bg-surface px-4 py-4 sm:px-5">
         <dt className="text-xs text-muted">{label}</dt>
-        <dd className="mt-1 font-display text-xl font-semibold">{children}</dd>
+        <dd className="mt-1 text-xl font-semibold">{children}</dd>
         {hint && <dd className="mt-1 text-xs text-muted">{hint}</dd>}
     </div>
 )

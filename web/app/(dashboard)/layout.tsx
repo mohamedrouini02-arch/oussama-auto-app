@@ -37,7 +37,7 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
     return (
         <div className="min-h-screen bg-page print:min-h-0">
             <Navigation hasAccess={hasAccess} isAdmin={isAdmin} counts={counts} />
-            <main className="lg:ps-60 print:m-0 print:w-full print:p-0">
+            <main key={pathname} className="animate-rise lg:ps-63 print:m-0 print:w-full print:p-0">
                 {canOpen ? (
                     children
                 ) : (

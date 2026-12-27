@@ -8,21 +8,22 @@ import { ComponentProps, ReactNode, useEffect, useId, useRef } from 'react'
 
 // Buttons -----------------------------------------------------------
 
-type ButtonLook = 'primary' | 'plain' | 'quiet' | 'whatsapp' | 'danger'
+type ButtonLook = 'primary' | 'ink' | 'plain' | 'quiet' | 'whatsapp' | 'danger'
 
 const BUTTON_LOOKS: Record<ButtonLook, string> = {
-    primary: 'bg-brand text-[#17191c] hover:bg-[#ff7a37]',
-    plain: 'bg-surface text-ink border border-line hover:bg-raised',
+    primary: 'bg-brand text-night hover:bg-[#ff7633]',
+    ink: 'bg-night text-white hover:bg-[#2a3136]',
+    plain: 'bg-pill text-ink hover:bg-raised',
     quiet: 'text-ink hover:bg-raised',
-    whatsapp: 'bg-[#12733f] text-white hover:bg-[#0e5e33]',
-    danger: 'bg-surface text-danger border border-line hover:bg-danger-tint',
+    whatsapp: 'bg-[#0f6b3a] text-white hover:bg-[#0b5830]',
+    danger: 'bg-danger-tint text-danger hover:brightness-95',
 }
 
 export const buttonClass = (look: ButtonLook = 'plain', small = false) =>
     clsx(
-        'inline-flex items-center justify-center gap-2 rounded-md font-display font-medium whitespace-nowrap transition-colors',
+        'inline-flex items-center justify-center gap-2 rounded-full font-medium whitespace-nowrap transition duration-200 ease-glide enabled:active:scale-[0.97]',
         'disabled:opacity-50 disabled:cursor-not-allowed',
-        small ? 'min-h-9 px-3 text-xs' : 'min-h-11 px-4 text-sm',
+        small ? 'min-h-10 px-4 text-sm' : 'min-h-12 px-5 text-sm',
         BUTTON_LOOKS[look]
     )
 
@@ -42,7 +43,8 @@ export const ButtonLink = ({ look, small, className, ...props }: ComponentProps<
 // Layout ------------------------------------------------------------
 
 interface PageProps {
-    title: ReactNode
+    /** Left out where the page opens with its own headline. */
+    title?: ReactNode
     subtitle?: ReactNode
     back?: { href: string; label: string }
     actions?: ReactNode
@@ -51,20 +53,22 @@ interface PageProps {
 }
 
 export const Page = ({ title, subtitle, back, actions, children, narrow }: PageProps) => (
-    <div className={clsx('mx-auto w-full px-4 pt-6 pb-28 sm:px-6 lg:px-8 lg:pt-8 lg:pb-12', narrow ? 'max-w-3xl' : 'max-w-7xl')}>
+    <div className={clsx('mx-auto w-full px-4 pt-6 pb-32 sm:px-6 lg:px-8 lg:pt-9 lg:pb-12', narrow ? 'max-w-3xl' : 'max-w-7xl')}>
         {back && (
             <Link href={back.href} className="mb-3 inline-flex items-center gap-1.5 text-sm text-muted hover:text-ink">
                 <ArrowLeft className="h-4 w-4 rtl:rotate-180" aria-hidden />
                 {back.label}
             </Link>
         )}
-        <div className="mb-6 flex flex-wrap items-end justify-between gap-x-6 gap-y-4">
-            <div className="min-w-0">
-                <h1 className="text-2xl font-semibold tracking-tight sm:text-3xl">{title}</h1>
-                {subtitle && <div className="mt-1.5 text-sm text-muted">{subtitle}</div>}
+        {title && (
+            <div className="mb-6 flex flex-wrap items-end justify-between gap-x-6 gap-y-4">
+                <div className="min-w-0">
+                    <h1 className="text-3xl font-bold tracking-tight sm:text-[2.75rem] sm:leading-[1.1]">{title}</h1>
+                    {subtitle && <div className="mt-1.5 text-sm text-muted">{subtitle}</div>}
+                </div>
+                {actions && <div className="scrollbar-hide -mx-4 flex gap-2 overflow-x-auto px-4 sm:mx-0 sm:flex-wrap sm:px-0">{actions}</div>}
             </div>
-            {actions && <div className="flex flex-wrap gap-2">{actions}</div>}
-        </div>
+        )}
         {children}
     </div>
 )
@@ -78,14 +82,14 @@ interface PanelProps {
 }
 
 export const Panel = ({ title, aside, children, className, flush }: PanelProps) => (
-    <section className={clsx('rounded-md border border-line bg-surface', className)}>
+    <section className={clsx('on-surface overflow-hidden rounded-lg bg-surface', className)}>
         {title && (
-            <div className="flex min-h-12 items-center justify-between gap-3 border-b border-line px-4 py-2 sm:px-5">
-                <h2 className="text-sm font-semibold">{title}</h2>
+            <div className="flex min-h-12 items-center justify-between gap-3 px-5 pt-5 pb-1 sm:px-6">
+                <h2 className="text-lg font-semibold">{title}</h2>
                 {aside}
             </div>
         )}
-        <div className={flush ? undefined : 'p-4 sm:p-5'}>{children}</div>
+        <div className={flush ? undefined : 'px-5 pt-4 pb-6 sm:px-6'}>{children}</div>
     </section>
 )
 
@@ -113,7 +117,7 @@ export function LoadState({ loading, error, onRetry }: LoadStateProps) {
         return (
             <div className="space-y-3" aria-busy="true">
                 {[0, 1, 2].map(row => (
-                    <div key={row} className="h-20 animate-pulse rounded-md border border-line bg-surface" />
+                    <div key={row} className="h-36 animate-pulse rounded-lg bg-raised" />
                 ))}
             </div>
         )
@@ -154,7 +158,7 @@ const TONES: Record<Tone, string> = {
 }
 
 export const Badge = ({ tone = 'neutral', children }: { tone?: Tone; children: ReactNode }) => (
-    <span className={clsx('inline-flex items-center rounded-sm px-2 py-0.5 text-xs font-medium whitespace-nowrap', TONES[tone])}>
+    <span className={clsx('inline-flex items-center rounded-full px-2.5 py-1 text-xs font-medium whitespace-nowrap', TONES[tone])}>
         {children}
     </span>
 )
@@ -185,7 +189,7 @@ export function Money({ amount, className, millions = false }: MoneyProps) {
 // Forms -------------------------------------------------------------
 
 const CONTROL =
-    'w-full min-h-11 rounded-md border border-line bg-surface px-3 py-2 text-base sm:text-sm text-ink placeholder:text-muted focus:border-brand focus:outline-none focus:ring-1 focus:ring-brand'
+    'w-full min-h-12 rounded-md px-4 py-2.5 text-base sm:text-sm text-ink placeholder:text-muted transition-shadow focus:outline-none focus:ring-2 focus:ring-brand'
 
 interface FieldProps {
     label: ReactNode
@@ -207,7 +211,7 @@ export function Input({ label, hint, className, ...props }: FieldProps & Omit<Co
     const id = useId()
     return (
         <FieldShell label={props.required ? <>{label} *</> : label} hint={hint} className={className} id={id}>
-            <input id={id} className={CONTROL} {...props} />
+            <input id={id} className={clsx(CONTROL, 'bg-field')} {...props} />
         </FieldShell>
     )
 }
@@ -235,7 +239,7 @@ export function Textarea({ label, hint, className, ...props }: FieldProps & Omit
     const id = useId()
     return (
         <FieldShell label={label} hint={hint} className={className} id={id}>
-            <textarea id={id} className={CONTROL} rows={3} {...props} />
+            <textarea id={id} className={clsx(CONTROL, 'bg-field')} rows={3} {...props} />
         </FieldShell>
     )
 }
@@ -244,7 +248,7 @@ export function Select({ label, hint, className, children, ...props }: FieldProp
     const id = useId()
     return (
         <FieldShell label={label} hint={hint} className={className} id={id}>
-            <select id={id} className={CONTROL} {...props}>
+            <select id={id} className={clsx(CONTROL, 'bg-field')} {...props}>
                 {children}
             </select>
         </FieldShell>
@@ -252,21 +256,21 @@ export function Select({ label, hint, className, children, ...props }: FieldProp
 }
 
 export const FilterSelect = ({ label, ...props }: { label: string } & Omit<ComponentProps<'select'>, 'className'>) => (
-    <select aria-label={label} className={clsx(CONTROL, 'sm:w-auto')} {...props} />
+    <select aria-label={label} className={clsx(CONTROL, 'bg-pill sm:w-auto')} {...props} />
 )
 
 export function SearchBox({ value, onChange }: { value: string; onChange: (value: string) => void }) {
     const { text } = useText()
     return (
         <div className="relative min-w-0 flex-1 sm:min-w-64">
-            <Search className="pointer-events-none absolute inset-y-0 start-3 my-auto h-4 w-4 text-muted" aria-hidden />
+            <Search className="pointer-events-none absolute inset-y-0 start-4 my-auto h-4 w-4 text-muted" aria-hidden />
             <input
                 type="search"
                 value={value}
                 onChange={event => onChange(event.target.value)}
                 placeholder={text.common.search}
                 aria-label={text.common.search}
-                className={clsx(CONTROL, 'ps-9')}
+                className={clsx(CONTROL, 'bg-pill ps-11')}
             />
         </div>
     )
@@ -294,7 +298,7 @@ export const Tabs = <T extends string>({ options, value, onChange, label }: Tabs
                 aria-pressed={option.value === value}
                 onClick={() => onChange(option.value)}
                 className={clsx(
-                    'min-h-10 shrink-0 rounded-md px-3 font-display text-sm font-medium transition-colors',
+                    'min-h-11 shrink-0 rounded-full px-4 text-sm font-medium transition duration-200 ease-glide active:scale-[0.97]',
                     option.value === value ? 'bg-ink text-page' : 'text-muted hover:bg-raised hover:text-ink'
                 )}
             >
@@ -335,19 +339,19 @@ export function Dialog({ title, onClose, children, footer }: DialogProps) {
                 onClose()
             }}
             onClick={event => event.target === ref.current && onClose()}
-            className="m-0 mt-auto max-h-[92dvh] w-full max-w-none overflow-hidden rounded-t-md border border-line bg-surface text-ink backdrop:bg-black/60 sm:m-auto sm:max-w-xl sm:rounded-md"
+            className="on-surface m-0 mt-auto max-h-[92dvh] w-full max-w-none overflow-hidden rounded-t-lg bg-surface text-ink shadow-lift backdrop:bg-night/50 sm:m-auto sm:max-w-xl sm:rounded-lg"
         >
             <div className="flex max-h-[92dvh] flex-col">
-                <div className="flex items-center justify-between gap-4 border-b border-line py-2 ps-5 pe-2">
-                    <h2 id={titleId} className="font-semibold">
+                <div className="flex items-center justify-between gap-4 ps-6 pe-3 pt-4 pb-1">
+                    <h2 id={titleId} className="text-xl font-semibold">
                         {title}
                     </h2>
-                    <button type="button" onClick={onClose} aria-label={text.common.close} className="grid h-11 w-11 place-items-center rounded-md hover:bg-raised">
+                    <button type="button" onClick={onClose} aria-label={text.common.close} className="grid h-11 w-11 place-items-center rounded-full bg-field hover:bg-raised">
                         <X className="h-5 w-5" aria-hidden />
                     </button>
                 </div>
-                <div className="overflow-y-auto p-5">{children}</div>
-                {footer && <div className="flex flex-wrap justify-end gap-2 border-t border-line p-4">{footer}</div>}
+                <div className="overflow-y-auto px-6 py-4">{children}</div>
+                {footer && <div className="flex flex-wrap justify-end gap-2 px-6 pt-2 pb-6">{footer}</div>}
             </div>
         </dialog>
     )
