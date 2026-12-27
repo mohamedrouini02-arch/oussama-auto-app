@@ -29,7 +29,7 @@ export default function AccessPanel() {
                     const isSelf = account.id === userId
                     const roles = ROLES.some(role => role === account.role) ? ROLES : [account.role, ...ROLES]
                     return (
-                        <li key={account.id} className="flex flex-wrap items-center justify-between gap-3 px-4 py-3 sm:px-5">
+                        <li key={account.id} className="flex flex-wrap items-center justify-between gap-3 px-5 py-3 sm:px-6">
                             <div className="min-w-0">
                                 <p className="flex flex-wrap items-center gap-2 font-medium break-all">
                                     <bdi>{account.email}</bdi>

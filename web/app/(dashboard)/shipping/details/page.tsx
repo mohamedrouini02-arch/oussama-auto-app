@@ -85,7 +85,7 @@ function ShippingFormDetails({ query }: { query: URLSearchParams }) {
                 </>
             }
         >
-            <div className="space-y-4">
+            <div className="space-y-3">
                 <div className="grid gap-4 lg:grid-cols-2">
                     <Panel title={text.sales.client}>
                         <dl className="grid grid-cols-2 gap-4">
@@ -120,7 +120,7 @@ function ShippingFormDetails({ query }: { query: URLSearchParams }) {
                         <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
                             {images.map(({ label, url }) => (
                                 <a key={label} href={url!} target="_blank" rel="noopener noreferrer" className="text-xs">
-                                    <img src={url!} alt={label} loading="lazy" className="mb-1 h-36 w-full rounded-md border border-line bg-raised object-cover" />
+                                    <img src={url!} alt={label} loading="lazy" className="mb-1 h-36 w-full rounded-md bg-raised object-cover" />
                                     {label}
                                 </a>
                             ))}

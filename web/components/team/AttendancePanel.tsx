@@ -51,7 +51,7 @@ export default function AttendancePanel() {
                         const shifts = data.shifts.filter(shift => shift.employee_id === employee.id)
                         const open = shifts.find(shift => !shift.clock_out)
                         return (
-                            <li key={employee.id} className="flex flex-wrap items-center justify-between gap-3 px-4 py-3 sm:px-5">
+                            <li key={employee.id} className="flex flex-wrap items-center justify-between gap-3 px-5 py-3 sm:px-6">
                                 <div className="min-w-0">
                                     <p className="flex flex-wrap items-center gap-2">
                                         <button type="button" onClick={() => setEditedEmployee(employee)} className="font-medium hover:underline">

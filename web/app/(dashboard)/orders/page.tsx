@@ -15,6 +15,7 @@ import {
     SearchBox,
     Tabs,
 } from '@/components/ui'
+import { CarThumb } from '@/components/ui/CarCut'
 import { useAction, useAsyncData } from '@/hooks/useAsyncData'
 import { useText } from '@/hooks/useText'
 import { compareDueLeads, daysSince, Lead, leadBudget, leadCar, LeadGroup, leadGroup } from '@/lib/leads'
@@ -117,7 +118,7 @@ export default function LeadsPage() {
             {!leads ? (
                 <LoadState loading={loading} error={error} onRetry={reload} />
             ) : (
-                <div className="space-y-4">
+                <div className="space-y-3">
                     <Tabs
                         label={text.leads.title}
                         value={group}
@@ -188,8 +189,8 @@ export default function LeadsPage() {
                                         <Link
                                             href={`/orders/details?id=${lead.id}`}
                                             className={clsx(
-                                                'grid min-w-0 flex-1 grid-cols-[1fr_auto] items-center gap-x-4 gap-y-1 py-3 pe-4 hover:bg-raised md:grid-cols-[1.3fr_1.3fr_1fr_auto]',
-                                                !canClose && 'ps-4'
+                                                'grid min-w-0 flex-1 grid-cols-[1fr_auto] items-center gap-x-4 gap-y-1 py-3 pe-5 transition-colors hover:bg-raised md:grid-cols-[1.3fr_1.6fr_1fr_auto]',
+                                                !canClose && 'ps-5'
                                             )}
                                         >
                                             <span className="min-w-0">
@@ -201,9 +202,12 @@ export default function LeadsPage() {
                                                     {lead.customer_wilaya && <bdi>{lead.customer_wilaya}</bdi>}
                                                 </span>
                                             </span>
-                                            <span className="col-start-1 min-w-0 md:col-start-auto">
-                                                <bdi className="block truncate text-sm">{leadCar(lead)}</bdi>
-                                                <bdi className="block truncate text-xs text-muted">{leadBudget(lead)}</bdi>
+                                            <span className="col-start-1 flex min-w-0 items-center gap-3 md:col-start-auto">
+                                                {leadCar(lead) && <CarThumb model={leadCar(lead)} className="max-md:hidden" />}
+                                                <span className="min-w-0">
+                                                    <bdi className="block truncate text-sm">{leadCar(lead)}</bdi>
+                                                    <bdi className="block truncate text-xs text-muted">{leadBudget(lead)}</bdi>
+                                                </span>
                                             </span>
                                             <span className="col-start-1 text-xs text-muted md:col-start-auto">
                                                 {text.leads.tries(lead.contact_attempts)}

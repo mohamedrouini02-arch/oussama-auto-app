@@ -36,7 +36,7 @@ export default function MessagesPage() {
             {!messages ? (
                 <LoadState loading={loading} error={error} onRetry={reload} />
             ) : (
-                <div className="space-y-4">
+                <div className="space-y-3">
                     <Tabs
                         label={text.messages.title}
                         value={filter}

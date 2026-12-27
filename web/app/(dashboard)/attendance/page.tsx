@@ -15,7 +15,7 @@ export default function TeamPage() {
 
     return (
         <Page title={text.team.title} subtitle={text.team.subtitle} narrow>
-            <div className="space-y-4">
+            <div className="space-y-3">
                 <Tabs
                     label={text.team.title}
                     value={view}

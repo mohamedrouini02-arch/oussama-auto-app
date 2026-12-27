@@ -32,19 +32,19 @@ export default function MonthPanel() {
                     <table className="w-full text-sm">
                         <thead className="border-b border-line text-xs text-muted">
                             <tr>
-                                <th className="px-4 py-3 text-start font-medium sm:px-5">{text.team.person}</th>
+                                <th className="px-5 py-3 text-start font-medium sm:px-6">{text.team.person}</th>
                                 <th className="px-4 py-3 text-end font-medium">{text.team.days}</th>
-                                <th className="px-4 py-3 text-end font-medium sm:px-5">{text.team.hours}</th>
+                                <th className="px-5 py-3 text-end font-medium sm:px-6">{text.team.hours}</th>
                             </tr>
                         </thead>
                         <tbody className="divide-y divide-line tabular-nums">
                             {data.map(({ employee, days, hours }) => (
                                 <tr key={employee.id}>
-                                    <td className="px-4 py-3 font-medium sm:px-5">
+                                    <td className="px-5 py-3 font-medium sm:px-6">
                                         <bdi>{employee.full_name}</bdi>
                                     </td>
                                     <td className="px-4 py-3 text-end">{days}</td>
-                                    <td className="px-4 py-3 text-end sm:px-5">{hours.toFixed(1)}</td>
+                                    <td className="px-5 py-3 text-end sm:px-6">{hours.toFixed(1)}</td>
                                 </tr>
                             ))}
                         </tbody>

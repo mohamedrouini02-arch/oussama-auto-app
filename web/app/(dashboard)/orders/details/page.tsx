@@ -89,9 +89,9 @@ function LeadDetails({ query }: { query: URLSearchParams }) {
                 </>
             }
         >
-            <div className="grid items-start gap-4 lg:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)]">
+            <div className="grid grid-cols-1 items-start gap-3 lg:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)]">
                 <LeadWorkspace lead={lead} leads={data.leads} stock={data.stock} onSaved={reload} />
-                <div className="space-y-4">
+                <div className="space-y-3">
                     <ErrorNote>{actionError}</ErrorNote>
                     <Panel title={text.leads.history} flush>
                         {data.activities.length === 0 ? (
@@ -99,7 +99,7 @@ function LeadDetails({ query }: { query: URLSearchParams }) {
                         ) : (
                             <ol className="divide-y divide-line">
                                 {data.activities.map(activity => (
-                                    <li key={activity.id} className="px-4 py-3 text-sm sm:px-5">
+                                    <li key={activity.id} className="px-5 py-3 text-sm sm:px-6">
                                         <div className="flex justify-between gap-3">
                                             <span className="font-medium">
                                                 {(text.leads.history_outcomes as Record<string, string>)[activity.outcome]}

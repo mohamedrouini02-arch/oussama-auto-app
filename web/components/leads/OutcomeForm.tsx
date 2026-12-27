@@ -52,8 +52,8 @@ export default function OutcomeForm({ orderId, outcome, onOutcomeChange, onSaved
                             aria-pressed={outcome === value}
                             onClick={() => onOutcomeChange(outcome === value ? null : value)}
                             className={clsx(
-                                'min-h-12 rounded-md border px-3 text-sm font-medium transition-colors',
-                                outcome === value ? 'border-ink bg-ink text-page' : 'border-line hover:bg-raised'
+                                'min-h-12 rounded-full px-3 text-sm font-medium transition duration-200 ease-glide active:scale-[0.97]',
+                                outcome === value ? 'bg-ink text-page' : 'bg-field hover:bg-raised'
                             )}
                         >
                             {text.leads.outcomes[value]}

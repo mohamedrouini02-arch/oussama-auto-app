@@ -38,7 +38,7 @@ export default function StockPage() {
             {!stock ? (
                 <LoadState loading={loading} error={error} onRetry={reload} />
             ) : (
-                <div className="space-y-4">
+                <div className="space-y-3">
                     <div className="flex flex-col gap-3 md:flex-row md:items-center">
                         <Tabs
                             label={text.stock.title}
@@ -62,7 +62,7 @@ export default function StockPage() {
                                 <li key={car.id}>
                                     <Link
                                         href={`/inventory/details?id=${car.id}`}
-                                        className="block h-full overflow-hidden rounded-md border border-line bg-surface transition-colors hover:border-muted"
+                                        className="block h-full overflow-hidden rounded-lg bg-surface transition duration-200 ease-glide hover:-translate-y-1 hover:shadow-lift"
                                     >
                                         <span className="relative block">
                                             <CarPhoto car={car} className="aspect-[4/5] w-full" />
@@ -72,14 +72,14 @@ export default function StockPage() {
                                                 </span>
                                             )}
                                         </span>
-                                        <span className="block p-3">
-                                            <bdi className="block truncate text-sm font-medium">
+                                        <span className="block p-4">
+                                            <bdi className="block truncate font-semibold">
                                                 {car.brand} {car.model}
                                             </bdi>
                                             <bdi className="block truncate text-xs text-muted">
                                                 {[car.year, car.mileage && `${car.mileage.toLocaleString('en-US')} km`, car.color].filter(Boolean).join(', ')}
                                             </bdi>
-                                            <Money amount={car.selling_price || 0} className="mt-2 block font-semibold" />
+                                            <Money amount={car.selling_price || 0} className="wide mt-2 block text-base sm:text-lg" />
                                         </span>
                                     </Link>
                                 </li>

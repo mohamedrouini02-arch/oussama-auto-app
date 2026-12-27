@@ -42,7 +42,7 @@ export default function OrderDocuments({ reference }: { reference: string }) {
         <Panel title={text.files.title} flush>
             <ul className="divide-y divide-line">
                 {files.map(file => (
-                    <li key={file.id} className="flex min-h-12 items-center justify-between gap-4 px-4 py-2 text-sm sm:px-5">
+                    <li key={file.id} className="flex min-h-12 items-center justify-between gap-4 px-5 py-2 text-sm sm:px-6">
                         <span className="min-w-0">
                             {text.files.types[file.document_type] ?? file.document_type}{' '}
                             <bdi className="break-all text-muted">{file.document_data?.file_name}</bdi>

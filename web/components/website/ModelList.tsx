@@ -48,7 +48,7 @@ export default function ModelList() {
                 {visible.length === 0 && <Empty>{text.website.noModels}</Empty>}
                 <ul className="divide-y divide-line">
                     {visible.map(car => (
-                        <li key={car.id} className="flex flex-wrap items-center gap-x-4 gap-y-3 px-4 py-3 sm:px-5">
+                        <li key={car.id} className="flex flex-wrap items-center gap-x-4 gap-y-3 px-5 py-3 sm:px-6">
                             <img
                                 src={websiteImageUrl(car.image)}
                                 alt=""

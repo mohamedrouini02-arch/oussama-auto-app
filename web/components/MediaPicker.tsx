@@ -104,7 +104,7 @@ export default function MediaPicker({
             <p className="mb-1.5 text-sm font-medium">{label}</p>
             <div className={clsx('grid gap-2', maxFiles === 1 ? 'grid-cols-1' : 'grid-cols-2 sm:grid-cols-4')}>
                 {files.map(url => (
-                    <div key={url} className="relative h-32 overflow-hidden rounded-md border border-line bg-raised">
+                    <div key={url} className="relative h-32 overflow-hidden rounded-md bg-raised">
                         <a href={openable(url)} target="_blank" rel="noopener noreferrer" className="grid h-full place-items-center">
                             {isImage(url) ? (
                                 <img src={openable(url)} alt={label} className="h-full w-full object-contain" />
@@ -128,7 +128,7 @@ export default function MediaPicker({
                     <div
                         {...getRootProps()}
                         className={clsx(
-                            'flex h-32 cursor-pointer flex-col items-center justify-center gap-2 rounded-md border border-dashed p-3 text-center text-xs text-muted transition-colors',
+                            'flex h-32 cursor-pointer flex-col items-center justify-center gap-2 rounded-md bg-field p-3 text-center text-xs text-muted transition-colors',
                             isDragActive ? 'border-brand bg-brand-tint' : 'border-muted/60 hover:bg-raised'
                         )}
                     >

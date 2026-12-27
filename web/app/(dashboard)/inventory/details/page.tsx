@@ -65,9 +65,9 @@ function CarDetails({ query }: { query: URLSearchParams }) {
                 </>
             }
         >
-            <div className="grid items-start gap-4 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.2fr)]">
+            <div className="grid grid-cols-1 items-start gap-3 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.2fr)]">
                 <div className="space-y-2">
-                    <CarPhoto car={car} className="aspect-[4/5] w-full rounded-md" />
+                    <CarPhoto car={car} className="aspect-[4/5] w-full rounded-lg" />
                     {otherPhotos.length > 0 && (
                         <div className="grid grid-cols-4 gap-2">
                             {otherPhotos.map((photo, index) => (
@@ -79,9 +79,9 @@ function CarDetails({ query }: { query: URLSearchParams }) {
                     )}
                     {car.video_url && <video src={car.video_url} controls preload="metadata" className="w-full rounded-md bg-night" />}
                 </div>
-                <div className="space-y-4">
+                <div className="space-y-3">
                     <Panel>
-                        <Money amount={car.selling_price || 0} millions className="text-3xl font-semibold" />
+                        <Money amount={car.selling_price || 0} millions className="wide text-3xl whitespace-normal sm:text-4xl" />
                         <dl className="mt-5 grid grid-cols-2 gap-4 sm:grid-cols-3">
                             <Fact label={text.stock.mileage}>{car.mileage?.toLocaleString('en-US')}</Fact>
                             <Fact label={text.stock.color}>{car.color}</Fact>

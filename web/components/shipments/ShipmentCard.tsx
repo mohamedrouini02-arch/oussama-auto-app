@@ -1,8 +1,11 @@
 'use client'
 
 import MessageComposer from '@/components/MessageComposer'
-import { Badge, Button, ButtonLink, Dialog, Empty, ErrorNote, Input, Money, Panel } from '@/components/ui'
+import { Button, ButtonLink, Dialog, Empty, ErrorNote, Input, Money } from '@/components/ui'
+import { CarThumb } from '@/components/ui/CarCut'
 import { RouteLine } from '@/components/ui/RouteLine'
+import { SeaMap, voyageProgress } from '@/components/ui/SeaMap'
+import { Stage, STAGE_COLOR } from '@/components/ui/Stage'
 import { useAction } from '@/hooks/useAsyncData'
 import { useText } from '@/hooks/useText'
 import { MessageKind, SALE_MESSAGES } from '@/lib/messages'
@@ -30,7 +33,14 @@ export default function ShipmentCard({ shipment, sales, onChanged }: ShipmentCar
     const [notice, setNotice] = useState('')
 
     const status = shipment.status as ShipmentStatus
-    const facts = [shipment.carrier, shipment.vessel, shipment.tracking_number].filter(Boolean).join(', ')
+    const progress = voyageProgress(shipment)
+    const facts = [
+        shipment.carrier,
+        shipment.vessel,
+        shipment.tracking_number,
+        status === 'preparing' && shipment.files_deadline && `${text.shipments.deadline}: ${formatDate(shipment.files_deadline)}`,
+        shipment.departure_date && `${text.shipments.departure}: ${formatDate(shipment.departure_date)}`,
+    ].filter(Boolean)
     const left = sales.reduce((sum, sale) => sum + remaining(sale), 0)
     const behind = nextStatus ? sales.filter(sale => stageRank(saleStage(sale)) < stageRank(nextStatus)).length : 0
 
@@ -44,50 +54,43 @@ export default function ShipmentCard({ shipment, sales, onChanged }: ShipmentCar
         })
 
     return (
-        <Panel
-            title={
-                <span className="flex flex-wrap items-center gap-2">
-                    <bdi>{shipment.name}</bdi>
-                    <Badge tone={status === 'delivered' ? 'ok' : status === 'preparing' ? 'neutral' : 'brand'}>{text.stage[status]}</Badge>
-                </span>
-            }
-            aside={
-                <Button small look="quiet" onClick={() => setEditing(true)}>
-                    {text.common.edit}
-                </Button>
-            }
-            flush
-        >
-            <div className="space-y-4 p-4 sm:p-5">
-                <RouteLine
-                    stage={status}
-                    from="shipped"
-                    disabled={busy}
-                    onSelect={stage => {
-                        setNotice('')
-                        setNextStatus(stage as ShipmentStatus)
-                    }}
-                />
-                {notice && (
-                    <p role="status" className="text-sm text-ok">
-                        {notice}
-                    </p>
-                )}
-                <div className="flex flex-wrap justify-between gap-x-6 gap-y-1 text-sm text-muted">
-                    <span>
-                        {facts}
-                        {status === 'preparing' && shipment.files_deadline && ` ${text.shipments.deadline}: ${formatDate(shipment.files_deadline)}`}
-                        {shipment.departure_date && ` ${text.shipments.departure}: ${formatDate(shipment.departure_date)}`}
-                    </span>
-                    {shipment.eta && (
-                        <span>
-                            {text.shipments.eta}: <span className="font-medium text-ink">{formatDate(shipment.eta)}</span>
-                        </span>
-                    )}
+        <section className="on-surface animate-rise overflow-hidden rounded-lg bg-surface">
+            <Stage color={STAGE_COLOR[status]}>
+                <div className="flex items-start justify-between gap-3 p-5 pb-0 sm:p-6 sm:pb-0">
+                    <div>
+                        <h2 className="wide text-3xl leading-none sm:text-5xl">
+                            <bdi>{shipment.name}</bdi>
+                        </h2>
+                        <p className="mt-2 text-sm">
+                            {text.stage[status]}, {text.common.cars(sales.length)}
+                            {shipment.eta && `, ${text.shipments.eta}: ${formatDate(shipment.eta)}`}
+                        </p>
+                    </div>
+                    <Button small look="ink" onClick={() => setEditing(true)}>
+                        {text.common.edit}
+                    </Button>
                 </div>
-            </div>
-            <details className="group border-t border-line" open={sales.length > 0 && sales.length <= 6}>
-                <summary className="flex min-h-12 cursor-pointer items-center justify-between gap-3 px-4 text-sm font-medium hover:bg-raised sm:px-5">
+                {progress !== null && <SeaMap voyages={[{ name: shipment.name, progress }]} className="w-full" />}
+                <div className="px-2 pt-4 pb-5 sm:px-6">
+                    <RouteLine
+                        stage={status}
+                        from="shipped"
+                        disabled={busy}
+                        onSelect={stage => {
+                            setNotice('')
+                            setNextStatus(stage as ShipmentStatus)
+                        }}
+                    />
+                </div>
+            </Stage>
+            {notice && (
+                <p role="status" className="px-5 pt-4 text-sm font-medium text-ok sm:px-6">
+                    {notice}
+                </p>
+            )}
+            {facts.length > 0 && <p className="px-5 pt-4 text-sm text-muted sm:px-6">{facts.join(', ')}</p>}
+            <details className="group" open={sales.length > 0 && sales.length <= 6}>
+                <summary className="flex min-h-12 cursor-pointer items-center justify-between gap-3 px-5 pt-2 font-semibold sm:px-6">
                     {text.common.cars(sales.length)}
                     {left > 0 && (
                         <span className="text-xs font-normal text-muted">
@@ -98,9 +101,10 @@ export default function ShipmentCard({ shipment, sales, onChanged }: ShipmentCar
                 {sales.length === 0 ? (
                     <Empty>{text.shipments.noCars}</Empty>
                 ) : (
-                    <ul className="divide-y divide-line border-t border-line">
+                    <ul className="divide-y divide-line">
                         {sales.map(sale => (
-                            <li key={sale.id} className="flex items-center gap-2 px-4 py-2.5 sm:px-5">
+                            <li key={sale.id} className="flex items-center gap-2 px-5 py-2 sm:px-6">
+                                <CarThumb model={sale.car_model} className="max-sm:hidden" />
                                 <Link href={`/sales/details?id=${sale.id}`} className="min-w-0 flex-1 hover:underline">
                                     <bdi className="block truncate text-sm font-medium">{saleCar(sale)}</bdi>
                                     <span className="block truncate text-xs text-muted">
@@ -129,7 +133,7 @@ export default function ShipmentCard({ shipment, sales, onChanged }: ShipmentCar
                     </ul>
                 )}
             </details>
-            <div className="flex flex-wrap items-center gap-2 border-t border-line p-4 sm:px-5">
+            <div className="flex flex-wrap items-center gap-2 p-5 pt-3 sm:px-6">
                 <ButtonLink small href={`/finance/batch-export?batch=${encodeURIComponent(shipment.name)}`}>
                     {text.shipments.manifest}
                 </ButtonLink>
@@ -185,7 +189,7 @@ export default function ShipmentCard({ shipment, sales, onChanged }: ShipmentCar
                     onClose={() => setMessageTo(null)}
                 />
             )}
-        </Panel>
+        </section>
     )
 }
 

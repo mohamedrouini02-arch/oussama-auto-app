@@ -2,14 +2,16 @@
 
 import RecordDialog from '@/components/money/RecordDialog'
 import { Button, Empty, FilterSelect, LoadState, Money, Page, Panel, Tabs } from '@/components/ui'
+import { Stage, StageColor } from '@/components/ui/Stage'
 import ConfirmButton from '@/components/ui/ConfirmButton'
 import { useAsyncData } from '@/hooks/useAsyncData'
 import { useText } from '@/hooks/useText'
 import { monthKey, summarize } from '@/lib/money'
 import { Sale } from '@/lib/sales'
 import { deleteTransaction, fetchOtherTransactions, fetchSales } from '@/lib/workflow-api'
+import { clsx } from 'clsx'
 import { Plus } from 'lucide-react'
-import { ReactNode, useState } from 'react'
+import { useState } from 'react'
 
 type View = 'overview' | 'expense' | 'exchange'
 
@@ -55,7 +57,7 @@ export default function MoneyPage() {
             {!data ? (
                 <LoadState loading={loading} error={error} onRetry={reload} />
             ) : (
-                <div className="space-y-4">
+                <div className="space-y-3">
                     <div className="flex flex-wrap items-center justify-between gap-3">
                         <Tabs
                             label={text.money.title}
@@ -79,30 +81,25 @@ export default function MoneyPage() {
 
                     {view === 'overview' && (
                         <>
-                            <dl className="grid gap-px overflow-hidden rounded-md border border-line bg-line sm:grid-cols-2 lg:grid-cols-3">
-                                <Figure label={text.money.soldTotal} hint={text.common.cars(summary.cars)}>
-                                    <Money amount={summary.sold} millions />
-                                </Figure>
-                                <Figure label={text.money.collected}>
-                                    <Money amount={summary.collected} millions />
-                                </Figure>
-                                <Figure label={text.money.toCollect}>
-                                    <Money amount={summary.toCollect} millions className={summary.toCollect > 0 ? 'text-brand-text' : undefined} />
-                                </Figure>
-                                <Figure label={text.money.profit} hint={text.money.profitHint(summary.carsWithCost, summary.cars)}>
-                                    {summary.carsWithCost > 0 ? <Money amount={summary.profit} millions /> : <span className="text-muted">?</span>}
-                                </Figure>
-                                <Figure label={text.money.spent}>
-                                    <Money amount={spent} millions />
-                                </Figure>
-                                <div className="hidden bg-surface lg:block" />
+                            <dl className="grid gap-3 sm:grid-cols-2 lg:grid-cols-6">
+                                <Figure color="sun" order={0} wide label={text.money.toCollect} amount={summary.toCollect} />
+                                <Figure color="brand" order={1} wide label={text.money.collected} amount={summary.collected} />
+                                <Figure color="surface" order={2} label={text.money.soldTotal} hint={text.common.cars(summary.cars)} amount={summary.sold} />
+                                <Figure
+                                    color="surface"
+                                    order={3}
+                                    label={text.money.profit}
+                                    hint={text.money.profitHint(summary.carsWithCost, summary.cars)}
+                                    amount={summary.carsWithCost > 0 ? summary.profit : null}
+                                />
+                                <Figure color="surface" order={4} label={text.money.spent} amount={spent} />
                             </dl>
                             {!month && (
                                 <Panel title={text.money.byMonth} flush>
                                     <div className="overflow-x-auto">
                                         <table className="w-full text-sm">
                                             <thead className="text-xs text-muted">
-                                                <tr className="border-b border-line [&>th]:px-4 [&>th]:py-2.5 [&>th]:text-end [&>th]:font-normal [&>th:first-child]:text-start">
+                                                <tr className="border-b border-line [&>th]:px-4 [&>th:first-child]:ps-6 [&>th:last-child]:pe-6 [&>th]:py-2.5 [&>th]:text-end [&>th]:font-normal [&>th:first-child]:text-start">
                                                     <th>{text.money.month}</th>
                                                     <th>{text.money.carsColumn}</th>
                                                     <th>{text.money.soldTotal}</th>
@@ -114,8 +111,8 @@ export default function MoneyPage() {
                                                 {months.map(key => {
                                                     const row = summarize(data.sales.filter(sale => monthKey(sale.transaction_date) === key))
                                                     return (
-                                                        <tr key={key} className="[&>td]:px-4 [&>td]:py-3 [&>td]:text-end">
-                                                            <th scope="row" className="px-4 py-3 text-start font-medium whitespace-nowrap">
+                                                        <tr key={key} className="[&>td]:px-4 [&>td:last-child]:pe-6 [&>td]:py-3 [&>td]:text-end">
+                                                            <th scope="row" className="py-3 ps-6 pe-4 text-start font-medium whitespace-nowrap">
                                                                 {monthName(key)}
                                                             </th>
                                                             <td className="tabular-nums">{row.cars}</td>
@@ -150,12 +147,24 @@ export default function MoneyPage() {
     )
 }
 
-const Figure = ({ label, hint, children }: { label: string; hint?: string; children: ReactNode }) => (
-    <div className="bg-surface px-4 py-4 sm:px-5">
-        <dt className="text-xs text-muted">{label}</dt>
-        <dd className="mt-1 text-xl font-semibold">{children}</dd>
-        {hint && <dd className="mt-1 text-xs text-muted">{hint}</dd>}
-    </div>
+interface FigureProps {
+    color: StageColor
+    order: number
+    label: string
+    /** null when it cannot be known yet. */
+    amount: number | null
+    hint?: string
+    wide?: boolean
+}
+
+const Figure = ({ color, order, label, amount, hint, wide }: FigureProps) => (
+    <Stage color={color} order={order} className={clsx('p-5 sm:p-6', wide ? 'lg:col-span-3' : 'lg:col-span-2')}>
+        <dt className={wide ? 'text-lg font-semibold' : 'text-sm'}>{label}</dt>
+        <dd className={clsx('wide leading-none', wide ? 'mt-6 text-3xl sm:text-5xl' : 'mt-4 text-2xl')}>
+            {amount === null ? '?' : <Money amount={amount} />}
+        </dd>
+        {hint && <dd className="mt-3 text-xs">{hint}</dd>}
+    </Stage>
 )
 
 interface RecordListProps {
@@ -176,7 +185,7 @@ function RecordList({ records, empty, onEdit, onDeleted }: RecordListProps) {
             ) : (
                 <ul className="divide-y divide-line">
                     {records.map(record => (
-                        <li key={record.id} className="flex flex-wrap items-center gap-x-4 gap-y-2 px-4 py-3 sm:px-5">
+                        <li key={record.id} className="flex flex-wrap items-center gap-x-4 gap-y-2 px-5 py-3 sm:px-6">
                             <span className="min-w-0 flex-1">
                                 <span dir="auto" className="block truncate text-sm font-medium">
                                     {record.description}

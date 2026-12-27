@@ -287,9 +287,9 @@ const SaleRow = ({ sale, children }: { sale: Sale; children: ReactNode }) => (
             href={`/sales/details?id=${sale.id}`}
             className="flex min-h-15 items-center justify-between gap-3 rounded-md px-3 py-1.5 transition-colors hover:bg-white/35"
         >
-            <CarThumb model={sale.car_model} />
+            <CarThumb model={sale.car_model} className="max-sm:w-13" />
             <span className="min-w-0 flex-1">
-                <bdi className="block truncate text-sm font-semibold">{saleCar(sale)}</bdi>
+                <bdi className="line-clamp-2 text-sm font-semibold sm:line-clamp-1">{saleCar(sale)}</bdi>
                 <bdi className="block truncate text-xs">{sale.customer_name}</bdi>
             </span>
             {children}

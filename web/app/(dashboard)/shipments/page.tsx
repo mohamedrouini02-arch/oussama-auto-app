@@ -38,7 +38,7 @@ export default function ShipmentsPage() {
             {!data ? (
                 <LoadState loading={loading} error={error} onRetry={reload} />
             ) : (
-                <div className="space-y-4">
+                <div className="space-y-3">
                     <Tabs
                         label={text.shipments.title}
                         value={view}
@@ -48,8 +48,8 @@ export default function ShipmentsPage() {
                             { value: 'archived', label: text.shipments.archived, count: archived.length },
                         ]}
                     />
-                    <div className="grid items-start gap-4 lg:grid-cols-[minmax(0,1.7fr)_minmax(0,1fr)]">
-                        <div className="space-y-4">
+                    <div className="grid grid-cols-1 items-start gap-3 lg:grid-cols-[minmax(0,1.7fr)_minmax(0,1fr)]">
+                        <div className="space-y-3">
                             {visible.length === 0 && (
                                 <Panel flush>
                                     <Empty>{view === 'open' ? text.shipments.empty : text.common.none}</Empty>
@@ -71,7 +71,7 @@ export default function ShipmentsPage() {
                             ) : (
                                 <ul className="divide-y divide-line">
                                     {unassigned.map(sale => (
-                                        <li key={sale.id} className="space-y-2 px-4 py-3 sm:px-5">
+                                        <li key={sale.id} className="space-y-2 px-5 py-3 sm:px-6">
                                             <Link href={`/sales/details?id=${sale.id}`} className="block hover:underline">
                                                 <bdi className="block truncate text-sm font-medium">{saleCar(sale)}</bdi>
                                                 <span className="block truncate text-xs text-muted">{sale.customer_name}</span>

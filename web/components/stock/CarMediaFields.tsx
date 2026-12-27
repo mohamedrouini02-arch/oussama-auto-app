@@ -36,7 +36,7 @@ export default function CarMediaFields({ photos, onPhotosChange, video, onVideoC
     }
 
     const picker = (kind: 'photos' | 'video', label: string, Icon: ComponentType<{ className?: string }>) => (
-        <label className="flex aspect-[4/5] cursor-pointer flex-col items-center justify-center gap-2 rounded-md border border-dashed border-muted/60 p-2 text-center text-xs text-muted focus-within:outline-2 focus-within:outline-brand hover:bg-raised">
+        <label className="flex aspect-[4/5] cursor-pointer flex-col items-center justify-center gap-2 rounded-md bg-field p-2 text-center text-xs text-muted focus-within:outline-2 focus-within:outline-brand hover:bg-raised">
             {uploading === kind ? <Loader2 className="h-5 w-5 animate-spin" /> : <Icon className="h-5 w-5" />}
             {uploading === kind ? text.stock.uploading : label}
             <input

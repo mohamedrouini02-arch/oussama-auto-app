@@ -15,7 +15,7 @@ export default function SettingsPage() {
 
     return (
         <Page title={text.settings.title} narrow>
-            <div className="space-y-4">
+            <div className="space-y-3">
                 <Panel title={text.settings.language}>
                     <LanguageToggle />
                 </Panel>
@@ -43,7 +43,7 @@ function RatesForm({ rates }: { rates: ExchangeRates }) {
 
     return (
         <Panel title={text.settings.rates}>
-            <form onSubmit={save} className="space-y-4">
+            <form onSubmit={save} className="space-y-3">
                 <div className="grid gap-4 sm:grid-cols-2">
                     <Input label={<bdi>1 USDT = DZD</bdi>} type="number" step="any" min={1} required value={dzd} onChange={event => setDzd(event.target.value)} />
                     <Input label={<bdi>1 USDT = KRW</bdi>} type="number" step="any" min={1} required value={krw} onChange={event => setKrw(event.target.value)} />

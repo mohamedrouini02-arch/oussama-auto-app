@@ -28,7 +28,7 @@ export default function WebsitePage() {
                 </>
             }
         >
-            <div className="space-y-4">
+            <div className="space-y-3">
                 <Tabs
                     label={text.website.title}
                     value={view}

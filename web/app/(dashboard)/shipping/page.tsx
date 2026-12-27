@@ -60,7 +60,7 @@ export default function ShippingFormsPage() {
             {!forms ? (
                 <LoadState loading={loading} error={error} onRetry={reload} />
             ) : (
-                <div className="space-y-4">
+                <div className="space-y-3">
                     <Tabs
                         label={text.forms.status}
                         value={status}
@@ -100,7 +100,7 @@ export default function ShippingFormsPage() {
                                     <li key={form.id}>
                                         <Link
                                             href={`/shipping/details?id=${form.id}`}
-                                            className="grid grid-cols-[1fr_auto] items-center gap-x-4 gap-y-1 px-4 py-3 hover:bg-raised sm:grid-cols-[1.2fr_1.2fr_1fr_auto] sm:px-5"
+                                            className="grid grid-cols-[1fr_auto] items-center gap-x-4 gap-y-1 px-5 py-3 transition-colors hover:bg-raised sm:grid-cols-[1.2fr_1.2fr_1fr_auto] sm:px-6"
                                         >
                                             <span className="min-w-0">
                                                 <span dir="auto" className="block truncate font-medium">

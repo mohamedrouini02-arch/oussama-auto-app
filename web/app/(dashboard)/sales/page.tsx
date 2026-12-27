@@ -2,6 +2,7 @@
 
 import { Badge, ButtonLink, Empty, FilterSelect, LoadState, Money, Page, Panel, SearchBox, Tabs } from '@/components/ui'
 import { RouteMark } from '@/components/ui/RouteLine'
+import { CarThumb } from '@/components/ui/CarCut'
 import { useAsyncData } from '@/hooks/useAsyncData'
 import { useText } from '@/hooks/useText'
 import { isOpenSale, missingItems, remaining, Sale, saleCar, saleStage } from '@/lib/sales'
@@ -65,7 +66,7 @@ export default function SalesPage() {
             {!data ? (
                 <LoadState loading={loading} error={error} onRetry={reload} />
             ) : (
-                <div className="space-y-4">
+                <div className="space-y-3">
                     <Tabs
                         label={text.sales.title}
                         value={filter}
@@ -110,13 +111,16 @@ export default function SalesPage() {
                                         <li key={sale.id}>
                                             <Link
                                                 href={`/sales/details?id=${sale.id}`}
-                                                className="grid grid-cols-[1fr_auto] items-center gap-x-4 gap-y-2 px-4 py-3 hover:bg-raised md:grid-cols-[1.4fr_1fr_1fr_auto] sm:px-5"
+                                                className="grid grid-cols-[1fr_auto] items-center gap-x-4 gap-y-2 px-5 py-3 transition-colors hover:bg-raised md:grid-cols-[1.7fr_1fr_1fr_auto] sm:px-6"
                                             >
-                                                <span className="min-w-0">
-                                                    <bdi className="block truncate font-medium">{saleCar(sale)}</bdi>
-                                                    <span className="flex gap-2 text-xs text-muted">
-                                                        {sale.order_number && <bdi>#{sale.order_number}</bdi>}
-                                                        <bdi className="truncate">{sale.customer_name}</bdi>
+                                                <span className="flex min-w-0 items-center gap-3">
+                                                    <CarThumb model={sale.car_model} className="max-sm:w-13" />
+                                                    <span className="min-w-0">
+                                                        <bdi className="line-clamp-2 font-semibold sm:line-clamp-1">{saleCar(sale)}</bdi>
+                                                        <span className="flex gap-2 text-xs text-muted">
+                                                            {sale.order_number && <bdi>#{sale.order_number}</bdi>}
+                                                            <bdi className="truncate">{sale.customer_name}</bdi>
+                                                        </span>
                                                     </span>
                                                 </span>
                                                 <span className="order-3 md:order-none">

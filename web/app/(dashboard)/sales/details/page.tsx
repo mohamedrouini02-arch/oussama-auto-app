@@ -103,7 +103,7 @@ function SaleDetails({ query }: { query: URLSearchParams }) {
                     )}
                 </Stage>
                 <ErrorNote>{stageChange.error}</ErrorNote>
-                <div className="grid items-start gap-3 lg:grid-cols-2">
+                <div className="grid grid-cols-1 items-start gap-3 lg:grid-cols-2">
                     <div className="space-y-3">
                         <PaymentsPanel sale={sale} payments={data.payments} onChanged={reload} />
                         <CostPanel key={sale.updated_at} sale={sale} currentRates={data.rates} onChanged={reload} />

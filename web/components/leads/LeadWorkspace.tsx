@@ -4,7 +4,10 @@ import { sourceName } from '@/components/leads/lead-text'
 import OutcomeForm, { ContactOutcome } from '@/components/leads/OutcomeForm'
 import MessageComposer from '@/components/MessageComposer'
 import { Badge, Button, buttonClass, Empty, Fact, Money, Panel } from '@/components/ui'
+import { CarThumb, GroundShadow } from '@/components/ui/CarCut'
+import { Stage } from '@/components/ui/Stage'
 import { useText } from '@/hooks/useText'
+import { carCut } from '@/lib/car-cut'
 import { isAvailable, isSameModel, Lead, leadBudget, leadCar, LeadOutcome, StockCar } from '@/lib/leads'
 import { buildCarMessage, LEAD_MESSAGES, savedMessageLanguage } from '@/lib/messages'
 import { isSamePhone, whatsappLink } from '@/lib/phone'
@@ -25,28 +28,51 @@ export default function LeadWorkspace({ lead, leads, stock, onSaved }: LeadWorks
     const [composing, setComposing] = useState(false)
     const [outcome, setOutcome] = useState<ContactOutcome | null>(null)
 
+    const picture = carCut(leadCar(lead))
     const matches = stock.filter(car => isAvailable(car) && isSameModel(lead, car))
     const otherRequests = leads.filter(other => other.id !== lead.id && isSamePhone(other.customer_phone, lead.customer_phone))
 
     return (
-        <div className="space-y-4">
-            <Panel>
-                <div className="mb-5 grid grid-cols-2 gap-2 sm:flex">
-                    <a href={`tel:${lead.customer_phone}`} className={buttonClass('primary')}>
-                        <Phone className="h-4 w-4" aria-hidden />
-                        {text.common.call}
-                    </a>
-                    <Button look="whatsapp" onClick={() => setComposing(true)}>
-                        <MessageCircle className="h-4 w-4" aria-hidden />
-                        {text.common.whatsapp}
-                    </Button>
-                    <span dir="ltr" className="col-span-2 self-center text-center text-lg font-medium tabular-nums sm:ms-2">
+        <div className="space-y-3">
+            <Stage color="brand">
+                <div className="relative p-5 sm:p-6">
+                    <p dir="ltr" className="wide text-start text-3xl leading-none whitespace-nowrap rtl:text-end sm:text-5xl">
                         {lead.customer_phone}
-                    </span>
+                    </p>
+                    <div className="mt-5 flex gap-2">
+                        <a href={`tel:${lead.customer_phone}`} className={buttonClass('ink')}>
+                            <Phone className="h-4 w-4" aria-hidden />
+                            {text.common.call}
+                        </a>
+                        <Button onClick={() => setComposing(true)}>
+                            <MessageCircle className="h-4 w-4" aria-hidden />
+                            {text.common.whatsapp}
+                        </Button>
+                    </div>
+                    <div className="mt-6 flex items-end justify-between gap-4">
+                        <div className="min-w-0 pb-1">
+                            <p className="text-sm">{text.leads.wants}</p>
+                            <p className="text-xl font-semibold sm:text-2xl">
+                                <bdi>{leadCar(lead) || text.common.notSet}</bdi>
+                            </p>
+                            {leadBudget(lead) && (
+                                <p className="mt-1 text-sm">
+                                    {text.leads.budget}: <bdi className="font-semibold">{leadBudget(lead)}</bdi>
+                                </p>
+                            )}
+                        </div>
+                        {picture && (
+                            <div className="relative -me-10 -mb-2 w-[58%] max-w-sm shrink-0 animate-drive sm:-mt-24">
+                                <GroundShadow />
+                                <img src={picture} alt="" className="relative w-full" />
+                            </div>
+                        )}
+                    </div>
                 </div>
-                <dl className="grid grid-cols-2 gap-4 sm:grid-cols-3">
-                    <Fact label={text.leads.wants}>{leadCar(lead)}</Fact>
-                    <Fact label={text.leads.budget}>{leadBudget(lead)}</Fact>
+            </Stage>
+
+            <Panel>
+                <dl className="grid grid-cols-2 gap-4 sm:grid-cols-4">
                     <Fact label={text.common.wilaya}>{lead.customer_wilaya}</Fact>
                     <Fact label={text.leads.received}>{formatDate(lead.created_at)}</Fact>
                     <Fact label={text.leads.source}>{sourceName(lead.source, text)}</Fact>
@@ -84,7 +110,8 @@ export default function LeadWorkspace({ lead, leads, stock, onSaved }: LeadWorks
                         {matches.map(car => {
                             const link = whatsappLink(lead.customer_phone, buildCarMessage(car, savedMessageLanguage()))
                             return (
-                                <li key={car.id} className="flex items-center gap-3 px-4 py-3">
+                                <li key={car.id} className="flex items-center gap-3 px-5 py-3 sm:px-6">
+                                    <CarThumb model={car.model} className="max-sm:hidden" />
                                     <Link href={`/inventory/details?id=${car.id}`} className="min-w-0 flex-1 hover:underline">
                                         <span className="block text-sm font-medium">
                                             {car.brand} {car.model} {car.year}
