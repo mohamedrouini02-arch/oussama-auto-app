@@ -3,6 +3,7 @@
 import MediaPicker from '@/components/MediaPicker'
 import { useLanguage } from '@/context/LanguageContext'
 import { generateShippingPDF } from '@/lib/pdfGenerator'
+import { parseStoredUrls } from '@/lib/storage'
 import { supabase } from '@/lib/supabase'
 import { ArrowLeft, Save } from 'lucide-react'
 import Link from 'next/link'
@@ -55,13 +56,7 @@ function ShippingEditContent() {
                     const shippingData = data as any
 
                     // Handle vehicle_photos_urls safely
-                    let photos = ''
-                    if (Array.isArray(shippingData.vehicle_photos_urls)) {
-                        photos = shippingData.vehicle_photos_urls.join(',')
-                    } else if (typeof shippingData.vehicle_photos_urls === 'string') {
-                        // Remove potential Postgres array braces {} and quotes
-                        photos = shippingData.vehicle_photos_urls.replace(/^\{|\}$/g, '').replace(/"/g, '')
-                    }
+                    const photos = parseStoredUrls(shippingData.vehicle_photos_urls).join(',')
 
                     setFormData({
                         name: shippingData.name,

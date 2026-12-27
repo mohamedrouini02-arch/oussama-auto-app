@@ -1,6 +1,7 @@
 'use client'
 
 import { processDocumentImage } from '@/lib/documentProcessor'
+import { useSignedUrls } from '@/lib/storage'
 import { supabase } from '@/lib/supabase'
 import { Eye, FileText, Loader2, Scan, Upload, X } from 'lucide-react'
 import { useCallback, useEffect, useState } from 'react'
@@ -43,6 +44,7 @@ export default function MediaPicker({
     const [scanProgress, setScanProgress] = useState(0)
     const [scanStatus, setScanStatus] = useState<string>('')
     const [files, setFiles] = useState<string[]>(existingFiles)
+    const openable = useSignedUrls(files)
 
     // Sync with external changes (e.g. data fetching)
     useEffect(() => {
@@ -212,7 +214,7 @@ export default function MediaPicker({
                             <div className="h-36 flex items-center justify-center overflow-hidden rounded-md bg-white dark:bg-slate-900 border border-gray-100 dark:border-slate-800">
                                 {isImage(url) ? (
                                     <img
-                                        src={url}
+                                        src={openable(url)}
                                         alt="Uploaded document"
                                         className="w-full h-full object-contain"
                                     />
@@ -229,7 +231,7 @@ export default function MediaPicker({
                                     {url.split('/').pop()?.split('_').pop() || 'document'}
                                 </span>
                                 <a
-                                    href={url}
+                                    href={openable(url)}
                                     target="_blank"
                                     rel="noopener noreferrer"
                                     className="text-[11px] font-medium text-blue-600 dark:text-blue-400 hover:underline flex items-center gap-1"

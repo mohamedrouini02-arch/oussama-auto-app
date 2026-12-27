@@ -1,5 +1,6 @@
 'use client'
 
+import OrderDocuments from '@/components/orders/OrderDocuments'
 import { useLanguage } from '@/context/LanguageContext'
 import { supabase } from '@/lib/supabase'
 import { format } from 'date-fns'
@@ -249,6 +250,8 @@ function OrdersDetailsContent() {
                     </div>
                 </div>
             </div>
+
+            <OrderDocuments reference={order.reference_number} />
 
             <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
                 {/* Customer Info */}

@@ -3,6 +3,7 @@
 import { useLanguage } from '@/context/LanguageContext'
 import { usePermissions } from '@/hooks/usePermissions'
 import { Database } from '@/lib/database.types'
+import { parseStoredUrls, signRecords } from '@/lib/storage'
 import { supabase } from '@/lib/supabase'
 import { format } from 'date-fns'
 import { Calendar, Copy, Edit, FileText, MessageCircle, Plus, Search, Ship, Trash2 } from 'lucide-react'
@@ -36,7 +37,7 @@ export default function ShippingList() {
                 .order('created_at', { ascending: false })
 
             if (error) throw error
-            setForms(data || [])
+            setForms(await signRecords((data || []) as ShippingForm[]))
 
             // Extract unique shipping providers from data
             const providers = [...new Set((data || [])
@@ -100,29 +101,7 @@ export default function ShippingList() {
         if (cleanPhone.startsWith('0')) cleanPhone = cleanPhone.substring(1)
         if (!cleanPhone.startsWith('213')) cleanPhone = '213' + cleanPhone
 
-        let vehiclePhotos: string[] = []
-        try {
-            const rawPhotos = form.vehicle_photos_urls
-            if (Array.isArray(rawPhotos)) {
-                vehiclePhotos = rawPhotos
-            } else if (typeof rawPhotos === 'string') {
-                const photosStr = rawPhotos as string;
-                if (photosStr.trim().startsWith('[')) {
-                    try {
-                        const parsed = JSON.parse(photosStr)
-                        if (Array.isArray(parsed)) vehiclePhotos = parsed
-                    } catch { }
-                }
-                if (vehiclePhotos.length === 0) {
-                    vehiclePhotos = photosStr
-                        .replace(/^\{|\}$/g, '')
-                        .replace(/"/g, '')
-                        .split(',')
-                        .map(u => u.trim())
-                        .filter(u => u.length > 0 && u !== 'null')
-                }
-            }
-        } catch { vehiclePhotos = [] }
+        const vehiclePhotos = parseStoredUrls(form.vehicle_photos_urls)
 
         let message = `
 *Shipping Details*
@@ -164,21 +143,7 @@ Status: ${form.status}
     const handleCopyInfo = (form: ShippingForm) => {
         if (!form) return
 
-        let vehiclePhotos: string[] = []
-        try {
-            const rawPhotos = form.vehicle_photos_urls
-            if (Array.isArray(rawPhotos)) {
-                vehiclePhotos = rawPhotos
-            } else if (typeof rawPhotos === 'string') {
-                const photosStr = rawPhotos as string;
-                if (photosStr.trim().startsWith('[')) {
-                    try {
-                        const parsed = JSON.parse(photosStr)
-                        if (Array.isArray(parsed)) vehiclePhotos = parsed
-                    } catch { }
-                }
-            }
-        } catch { vehiclePhotos = [] }
+        const vehiclePhotos = parseStoredUrls(form.vehicle_photos_urls)
 
         const info = `
 *Shipping Details*

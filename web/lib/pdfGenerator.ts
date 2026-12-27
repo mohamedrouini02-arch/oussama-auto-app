@@ -1,4 +1,5 @@
 import jsPDF from 'jspdf'
+import { PDF_LINK_SECONDS, parseStoredUrls, signUrls } from './storage'
 
 export interface ShippingFormData {
     vehicle_model: string
@@ -21,6 +22,11 @@ export interface ShippingFormData {
 }
 
 export const generateShippingPDF = async (data: ShippingFormData): Promise<Blob> => {
+    const vehiclePhotos = parseStoredUrls(data.vehicle_photos_urls)
+    const signed = await signUrls(
+        [data.passport_photo_url, data.id_card_url, data.id_card_back_url, ...vehiclePhotos],
+        PDF_LINK_SECONDS
+    )
     const doc = new jsPDF()
     const pageWidth = doc.internal.pageSize.getWidth()
     const margin = 20
@@ -118,7 +124,9 @@ export const generateShippingPDF = async (data: ShippingFormData): Promise<Blob>
         doc.line(margin, yPos + 2, pageWidth - margin, yPos + 2)
         yPos += 15
 
-        const addLink = (label: string, url: string) => {
+        const addLink = (label: string, storedUrl: string) => {
+            const url = signed[storedUrl]
+            if (!url) return
             if (yPos > 270) {
                 doc.addPage()
                 yPos = 20
@@ -148,9 +156,8 @@ export const generateShippingPDF = async (data: ShippingFormData): Promise<Blob>
         }
 
         if (data.vehicle_photos_urls) {
-            const photos = data.vehicle_photos_urls.split(',').filter(u => u.trim())
-            photos.forEach((url, index) => {
-                addLink(`Vehicle Photo ${index + 1} (Click to View)`, url.trim())
+            vehiclePhotos.forEach((url, index) => {
+                addLink(`Vehicle Photo ${index + 1} (Click to View)`, url)
             })
         }
     }
