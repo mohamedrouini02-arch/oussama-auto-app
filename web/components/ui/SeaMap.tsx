@@ -2,6 +2,7 @@
 
 import { useText } from '@/hooks/useText'
 import { Shipment } from '@/lib/sales'
+import { clsx } from 'clsx'
 import { useEffect, useRef, useState } from 'react'
 
 /** Incheon to Djen Djen on the map in public/route-land.svg. */
@@ -47,7 +48,7 @@ export function SeaMap({ voyages, className }: { voyages: Voyage[]; className?: 
     }, [key])
 
     return (
-        <svg viewBox="0 0 1000 420" className={className} role="img" aria-label={text.today.shipments} direction="ltr">
+        <svg viewBox="0 0 1000 420" className={clsx('mask-y-from-92%', className)} role="img" aria-label={text.today.shipments} direction="ltr">
             <image href="/route-land.svg" width="1000" height="420" />
             <path ref={route} d={ROUTE} fill="none" stroke="#ffffff" strokeOpacity=".35" strokeWidth="4" strokeLinecap="round" strokeDasharray="1 11" />
             <path

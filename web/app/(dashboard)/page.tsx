@@ -202,7 +202,7 @@ function SeaArea({ shipments, sales, moving }: SeaAreaProps) {
                 </Link>
                 <p className="wide text-7xl leading-[0.9]">{moving}</p>
             </div>
-            <SeaMap voyages={voyages} className="mt-3 w-full flex-1 mask-t-from-70% sm:-mt-12" />
+            <SeaMap voyages={voyages} className="mt-3 w-full flex-1 sm:-mt-12" />
             {shipments.length === 0 ? (
                 <p className="p-6 text-sm">{text.today.noShipments}</p>
             ) : (
