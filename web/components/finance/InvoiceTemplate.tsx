@@ -1,3 +1,4 @@
+import { COMPANY, COMPANY_PHONES } from '@/lib/company'
 import { PaperData } from '@/lib/paper'
 import { clsx } from 'clsx'
 import { Check } from 'lucide-react'
@@ -51,8 +52,8 @@ export default function InvoiceTemplate({ data }: { data: PaperData }) {
                     <div className="text-end text-[11px] text-[#5b6167]">
                         <p className="font-medium text-[#17191c]">Importation de véhicules de moins de 3 ans</p>
                         <p>Boulevard, El-Milia, Jijel</p>
-                        <p>+82 1068737079 / 0782769427</p>
-                        <p>oussamaboulemnakher@gmail.com</p>
+                        <p>{COMPANY_PHONES}</p>
+                        <p>{COMPANY.email}</p>
                     </div>
                 </header>
 

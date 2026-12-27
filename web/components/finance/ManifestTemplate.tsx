@@ -1,3 +1,4 @@
+import { COMPANY, COMPANY_PHONES } from '@/lib/company'
 import { Sale } from '@/lib/sales'
 import { format } from 'date-fns'
 
@@ -24,7 +25,7 @@ export default function ManifestTemplate({ shipment, sales }: { shipment: string
                     <img src="/invoice-logo.png" alt="OUSSAMA AUTO" className="h-12 w-auto" />
                     <div>
                         <h1 className="text-lg font-semibold">Export manifest {shipment}</h1>
-                        <p className="text-[#5b6167]">Boulevard, El-Milia, Jijel. Tel. +82 1068737079 / 0782769427</p>
+                        <p className="text-[#5b6167]">Boulevard, El-Milia, Jijel. Tel. {COMPANY_PHONES}, {COMPANY.email}</p>
                     </div>
                 </div>
                 <p className="text-end">

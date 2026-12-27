@@ -1,3 +1,4 @@
+import { COMPANY } from '@/lib/company'
 import { StockCar } from '@/lib/leads'
 import { trackingUrl, websiteCarUrl } from '@/lib/website'
 
@@ -27,7 +28,7 @@ const AR: Record<MessageKind, (d: MessageData) => string> = {
     bought: d => `السلام عليكم ${d.name || ''}، معك OUSSAMA AUTO.\nمبروك، تم شراء سيارتك ${d.car || ''} في كوريا.${d.vin ? `\nرقم الهيكل: ${d.vin}` : ''}\nنعلمك عند شحنها.`,
     shipped: d => `السلام عليكم ${d.name || ''}، معك OUSSAMA AUTO.\nسيارتك ${d.car || ''} في الطريق إلى الجزائر.${d.eta ? `\nالوصول المتوقع: ${d.eta}` : ''}`,
     customs: d => `السلام عليكم ${d.name || ''}، معك OUSSAMA AUTO.\nوصلت سيارتك ${d.car || ''} إلى الميناء. يمكنك بدء إجراءات الجمركة، ونحن نرسل لك الوثائق اللازمة.`,
-    ready: d => `السلام عليكم ${d.name || ''}، معك OUSSAMA AUTO.\nسيارتك ${d.car || ''} جاهزة للاستلام. متى يمكنك القدوم؟`,
+    ready: d => `السلام عليكم ${d.name || ''}، معك OUSSAMA AUTO.\nسيارتك ${d.car || ''} جاهزة للاستلام. متى يمكنك القدوم؟\nموقع المكتب: ${COMPANY.officeMap}`,
 }
 
 const FR: Record<MessageKind, (d: MessageData) => string> = {
@@ -39,7 +40,7 @@ const FR: Record<MessageKind, (d: MessageData) => string> = {
     bought: d => `Bonjour ${d.name || ''}, ici OUSSAMA AUTO.\nFélicitations, votre ${d.car || ''} est achetée en Corée.${d.vin ? `\nN° de châssis : ${d.vin}` : ''}\nNous vous prévenons dès son embarquement.`,
     shipped: d => `Bonjour ${d.name || ''}, ici OUSSAMA AUTO.\nVotre ${d.car || ''} est en route vers l'Algérie.${d.eta ? `\nArrivée prévue : ${d.eta}` : ''}`,
     customs: d => `Bonjour ${d.name || ''}, ici OUSSAMA AUTO.\nVotre ${d.car || ''} est arrivée au port. Vous pouvez commencer le dédouanement, nous vous envoyons les documents nécessaires.`,
-    ready: d => `Bonjour ${d.name || ''}, ici OUSSAMA AUTO.\nVotre ${d.car || ''} est prête à être récupérée. Quand pouvez-vous passer ?`,
+    ready: d => `Bonjour ${d.name || ''}, ici OUSSAMA AUTO.\nVotre ${d.car || ''} est prête à être récupérée. Quand pouvez-vous passer ?\nAdresse du bureau : ${COMPANY.officeMap}`,
 }
 
 export function buildMessage(kind: MessageKind, language: MessageLanguage, data: MessageData) {

@@ -1,3 +1,4 @@
+import { COMPANY, COMPANY_PHONES } from '@/lib/company'
 import { PaperData } from '@/lib/paper'
 
 /** The four-page service contract. The wording is the business's own; only the client's details change. */
@@ -40,8 +41,8 @@ export default function ContractTemplate({ data }: { data: PaperData }) {
                                 <p><strong className="font-bold">الصفة :</strong> مسؤول تسيير عقود الصفقات</p>
                                 <p><strong className="font-bold">النشاط :</strong> تقديم خدمات استشارية وإدارية متعلقة باستيراد السيارات الأقل من ثلاث سنوات من كوريا الجنوبية و الصين</p>
                                 <p><strong className="font-bold">العنوان :</strong> الشارع الكبير الميلية جيجل</p>
-                                <p><strong className="font-bold">رقم الهاتف :</strong> <bdi>+82 1068737079 / +213 782769427</bdi></p>
-                                <p><strong className="font-bold">البريد الالكتروني :</strong> oussamaboulemnakher@gmail.com</p>
+                                <p><strong className="font-bold">رقم الهاتف :</strong> <bdi>{COMPANY_PHONES}</bdi></p>
+                                <p><strong className="font-bold">البريد الالكتروني :</strong> <bdi>{COMPANY.email}</bdi></p>
                             </div>
                         </div>
 
