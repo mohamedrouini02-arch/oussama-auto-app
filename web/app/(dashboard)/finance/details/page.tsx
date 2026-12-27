@@ -2,6 +2,7 @@
 
 import InvoiceTemplate from '@/components/finance/InvoiceTemplate'
 import { useLanguage } from '@/context/LanguageContext'
+import { signRecord } from '@/lib/storage'
 import { supabase } from '@/lib/supabase'
 import { ArrowLeft, Car, Edit, FileText, Globe, Printer, Trash2, Truck, Users, Wallet } from 'lucide-react'
 import Link from 'next/link'
@@ -38,7 +39,7 @@ function FinanceDetailsContent() {
 
             if (trxError) throw trxError
             // Force type assertion to any to bypass strict 'never' checks if supabase types are failing to infer specifically
-            const finalTrxData: any = trxData;
+            const finalTrxData: any = await signRecord(trxData as any);
             setTransaction(finalTrxData)
 
             // Fetch related order if exists

@@ -1,5 +1,6 @@
 'use client'
 
+import { parseStoredUrls, signRecord } from '@/lib/storage'
 import { supabase } from '@/lib/supabase'
 import { ArrowLeft, CheckCircle, Copy, Download, Edit, MessageCircle, Trash2, XCircle } from 'lucide-react'
 import Link from 'next/link'
@@ -50,7 +51,7 @@ function ShippingDetailsContent() {
 
                 if (error) throw error
                 const formData = data as ShippingForm
-                setForm(formData)
+                setForm(await signRecord(formData))
             } catch (error) {
                 console.error('Error fetching shipping form:', error)
             } finally {
@@ -67,24 +68,7 @@ function ShippingDetailsContent() {
         if (cleanPhone.startsWith('0')) cleanPhone = cleanPhone.substring(1)
         if (!cleanPhone.startsWith('213')) cleanPhone = '213' + cleanPhone
 
-        let vehiclePhotos: string[] = []
-        try {
-            const rawPhotos = form.vehicle_photos_urls
-            if (Array.isArray(rawPhotos)) {
-                vehiclePhotos = rawPhotos
-            } else if (typeof rawPhotos === 'string') {
-                const photosStr = rawPhotos as string;
-                if (photosStr.trim().startsWith('[')) {
-                    try {
-                        const parsed = JSON.parse(photosStr)
-                        if (Array.isArray(parsed)) vehiclePhotos = parsed
-                    } catch (e) { console.error('JSON parse error:', e) }
-                }
-            }
-        } catch (e) {
-            console.error('Vehicle photos processing error:', e)
-            vehiclePhotos = []
-        }
+        const vehiclePhotos = parseStoredUrls(form.vehicle_photos_urls)
 
         let message = `
 *Shipping Details*
@@ -126,21 +110,7 @@ Status: ${form.status}
     const handleCopyInfo = () => {
         if (!form) return
 
-        let vehiclePhotos: string[] = []
-        try {
-            const rawPhotos = form.vehicle_photos_urls
-            if (Array.isArray(rawPhotos)) {
-                vehiclePhotos = rawPhotos
-            } else if (typeof rawPhotos === 'string') {
-                const photosStr = rawPhotos as string;
-                if (photosStr.trim().startsWith('[')) {
-                    try {
-                        const parsed = JSON.parse(photosStr)
-                        if (Array.isArray(parsed)) vehiclePhotos = parsed
-                    } catch { }
-                }
-            }
-        } catch { vehiclePhotos = [] }
+        const vehiclePhotos = parseStoredUrls(form.vehicle_photos_urls)
 
         const info = `
 *Shipping Details*
@@ -193,7 +163,7 @@ ${vehiclePhotos.map((url, i) => `${i + 1}. ${url}`).join('\n')}
                 .eq('id', parseInt(id!))
                 .single()
 
-            if (updatedForm) setForm(updatedForm as ShippingForm)
+            if (updatedForm) setForm(await signRecord(updatedForm as ShippingForm))
         } catch (error) {
             console.error('Error updating status:', error)
             alert('Failed to update status')
@@ -244,28 +214,7 @@ ${vehiclePhotos.map((url, i) => `${i + 1}. ${url}`).join('\n')}
     if (loading) return <div className="p-8 text-center">Loading...</div>
     if (!form) return <div className="p-8 text-center">Form not found</div>
 
-    // Robust parsing for vehicle photos
-    let vehiclePhotos: string[] = []
-    try {
-        const rawPhotos = form.vehicle_photos_urls
-        if (Array.isArray(rawPhotos)) {
-            vehiclePhotos = rawPhotos
-        } else if (typeof rawPhotos === 'string') {
-            const photosStr = rawPhotos as string;
-            // Try parsing as JSON first (e.g. "[\"url1\", \"url2\"]")
-            if (photosStr.trim().startsWith('[')) {
-                try {
-                    const parsed = JSON.parse(photosStr)
-                    if (Array.isArray(parsed)) vehiclePhotos = parsed
-                } catch (e) {
-                    console.error('Rendering - JSON parse error:', e)
-                }
-            }
-        }
-    } catch (e) {
-        console.error('Rendering - Error parsing vehicle photos:', e)
-        vehiclePhotos = []
-    }
+    const vehiclePhotos = parseStoredUrls(form.vehicle_photos_urls)
 
     return (
         <div className="p-4 md:p-8 max-w-4xl mx-auto relative">
