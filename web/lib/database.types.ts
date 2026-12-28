@@ -28,6 +28,11 @@ export interface Database {
                     updated_at: string | null
                     order_data: Json | null
                     added_by: string | null
+                    assigned_car_id: string | null
+                    next_follow_up_at: string | null
+                    last_contacted_at: string | null
+                    contact_attempts: number
+                    lost_reason: string | null
                 }
                 Insert: {
                     id?: number
@@ -47,6 +52,11 @@ export interface Database {
                     updated_at?: string | null
                     order_data?: Json | null
                     added_by?: string | null
+                    assigned_car_id?: string | null
+                    next_follow_up_at?: string | null
+                    last_contacted_at?: string | null
+                    contact_attempts?: number
+                    lost_reason?: string | null
                 }
                 Update: {
                     id?: number
@@ -66,6 +76,11 @@ export interface Database {
                     updated_at?: string | null
                     order_data?: Json | null
                     added_by?: string | null
+                    assigned_car_id?: string | null
+                    next_follow_up_at?: string | null
+                    last_contacted_at?: string | null
+                    contact_attempts?: number
+                    lost_reason?: string | null
                 }
             }
             attendance_logs: {
@@ -226,6 +241,8 @@ export interface Database {
                     id_card_url: string | null
                     id_card_number: string | null
                     id_card_back_url: string | null
+                    shipping_provider: string | null
+                    shipment_month: string | null
                     added_by: string | null
                 }
                 Insert: {
@@ -302,6 +319,11 @@ export interface Database {
                     vin: string | null
                     buying_price_krw: number | null
                     added_by_name: string | null
+                    trim: string | null
+                    energy: string | null
+                    transmission: string | null
+                    country_of_origin: string | null
+                    first_registration: string | null
                 }
                 Insert: {
                     id?: string
@@ -330,6 +352,11 @@ export interface Database {
                     photos?: string[] | null
                     vin?: string | null
                     buying_price_krw?: number | null
+                    trim?: string | null
+                    energy?: string | null
+                    transmission?: string | null
+                    country_of_origin?: string | null
+                    first_registration?: string | null
                 }
                 Update: {
                     id?: string
@@ -358,6 +385,11 @@ export interface Database {
                     photos?: string[] | null
                     vin?: string | null
                     buying_price_krw?: number | null
+                    trim?: string | null
+                    energy?: string | null
+                    transmission?: string | null
+                    country_of_origin?: string | null
+                    first_registration?: string | null
                 }
             }
             currency_exchange_rates: {
@@ -496,6 +528,8 @@ export interface Database {
                     created_at: string
                     updated_at: string | null
                     added_by: string | null
+                    stage: string | null
+                    stage_updated_at: string | null
                 }
                 Insert: {
                     id?: string
@@ -560,6 +594,8 @@ export interface Database {
                     created_at?: string
                     updated_at?: string | null
                     added_by?: string | null
+                    stage?: string | null
+                    stage_updated_at?: string | null
                 }
                 Update: {
                     id?: string
@@ -624,6 +660,8 @@ export interface Database {
                     created_at?: string
                     updated_at?: string | null
                     added_by?: string | null
+                    stage?: string | null
+                    stage_updated_at?: string | null
                 }
             }
             website_cars: {
@@ -802,6 +840,13 @@ export interface Database {
                     is_archived: boolean | null
                     created_at: string
                     updated_at: string | null
+                    status: string
+                    carrier: string | null
+                    vessel: string | null
+                    tracking_number: string | null
+                    files_deadline: string | null
+                    departure_date: string | null
+                    eta: string | null
                 }
                 Insert: {
                     id?: string
@@ -810,6 +855,13 @@ export interface Database {
                     is_archived?: boolean | null
                     created_at?: string
                     updated_at?: string | null
+                    status?: string
+                    carrier?: string | null
+                    vessel?: string | null
+                    tracking_number?: string | null
+                    files_deadline?: string | null
+                    departure_date?: string | null
+                    eta?: string | null
                 }
                 Update: {
                     id?: string
@@ -818,6 +870,48 @@ export interface Database {
                     is_archived?: boolean | null
                     created_at?: string
                     updated_at?: string | null
+                    status?: string
+                    carrier?: string | null
+                    vessel?: string | null
+                    tracking_number?: string | null
+                    files_deadline?: string | null
+                    departure_date?: string | null
+                    eta?: string | null
+                }
+            }
+            contacts: {
+                Row: {
+                    id: string
+                    name: string
+                    email: string | null
+                    phone: string
+                    subject: string
+                    message: string
+                    is_read: boolean | null
+                    created_at: string | null
+                }
+            }
+            lead_activities: {
+                Row: {
+                    id: string
+                    order_id: number
+                    outcome: string
+                    note: string | null
+                    next_follow_up_at: string | null
+                    created_by: string | null
+                    created_at: string
+                }
+            }
+            sale_payments: {
+                Row: {
+                    id: string
+                    transaction_id: string
+                    amount: number
+                    paid_at: string
+                    method: string | null
+                    note: string | null
+                    created_by: string | null
+                    created_at: string
                 }
             }
         }

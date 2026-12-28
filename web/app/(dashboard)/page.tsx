@@ -1,165 +1,298 @@
 'use client'
 
 import CurrencyConverter from '@/components/CurrencyConverter'
-import { ActivityFeed } from '@/components/dashboard/ActivityFeed'
-import { useLanguage } from '@/context/LanguageContext'
-import { useUserRole } from '@/hooks/useUserRole'
-import { supabase } from '@/lib/supabase'
-import { Activity, ArrowUpRight, CreditCard, Package, ShoppingCart } from 'lucide-react'
+import { ButtonLink, formatNumber, LoadState, Money, Page } from '@/components/ui'
+import { CarThumb, GroundShadow } from '@/components/ui/CarCut'
+import { SeaMap, voyageProgress } from '@/components/ui/SeaMap'
+import { Stage, StageColor } from '@/components/ui/Stage'
+import { useAsyncData } from '@/hooks/useAsyncData'
+import { usePermissions } from '@/hooks/usePermissions'
+import { useText } from '@/hooks/useText'
+import { daysSince, dueLeads, Lead, leadBudget, leadCar } from '@/lib/leads'
+import { carCut } from '@/lib/car-cut'
+import { isOpenSale, missingItems, remaining, Sale, saleCar, saleStage, Shipment } from '@/lib/sales'
+import { fetchLeads, fetchSales, fetchShipments, fetchUnreadMessageCount } from '@/lib/workflow-api'
+import { ArrowUpRight, Phone, Plus } from 'lucide-react'
 import Link from 'next/link'
-import { useEffect, useState } from 'react'
+import { ReactNode } from 'react'
 
-export default function Dashboard() {
-    const { t } = useLanguage()
-    const [stats, setStats] = useState({
-        orders: 0,
-        revenue: 0,
-        inventory: 0,
-        shipping: 0
-    })
-    const [loading, setLoading] = useState(true)
+const ROWS = 4
 
-    const { role, loading: roleLoading } = useUserRole()
+export default function TodayPage() {
+    const { text, formatDate } = useText()
+    const { isAdmin } = usePermissions()
+    const { data, loading, error, reload } = useAsyncData(async () => {
+        const [leads, sales, shipments, unread] = await Promise.all([
+            fetchLeads(),
+            isAdmin ? fetchSales() : ([] as Sale[]),
+            isAdmin ? fetchShipments() : ([] as Shipment[]),
+            fetchUnreadMessageCount(),
+        ])
+        return { leads, sales, shipments, unread }
+    }, [isAdmin])
 
-    useEffect(() => {
-        async function fetchStats() {
-            try {
-                const { count: ordersCount } = await supabase.from('orders').select('*', { count: 'exact', head: true })
-                const { count: inventoryCount } = await supabase.from('car_inventory').select('*', { count: 'exact', head: true })
-                const { count: shippingCount } = await supabase.from('shipping_forms').select('*', { count: 'exact', head: true })
-
-                let revenue = 0
-                if (role === 'admin') {
-                    const { data: transactions } = await (supabase.from('financial_transactions') as any)
-                        .select('amount, type')
-                        .eq('type', 'Income')
-                    revenue = transactions?.reduce((acc: number, curr: any) => acc + (curr.amount || 0), 0) || 0
-                }
-
-                setStats({
-                    orders: ordersCount || 0,
-                    revenue: revenue,
-                    inventory: inventoryCount || 0,
-                    shipping: shippingCount || 0
-                })
-            } catch (error) {
-                console.error('Error fetching stats:', error)
-            } finally {
-                setLoading(false)
-            }
-        }
-
-        if (!roleLoading) {
-            fetchStats()
-        }
-    }, [role, roleLoading])
-
-    if (loading || roleLoading) {
+    const title = <span suppressHydrationWarning>{formatDate(new Date(), { weekday: 'long', day: 'numeric', month: 'long' })}</span>
+    if (!data) {
         return (
-            <div className="p-6 lg:p-8 flex justify-center items-center min-h-[60vh]">
-                <div className="animate-spin rounded-full h-8 w-8 border-2 border-blue-200 dark:border-blue-800 border-t-blue-600"></div>
-            </div>
+            <Page title={title}>
+                <LoadState loading={loading} error={error} onRetry={reload} />
+            </Page>
         )
     }
 
+    const due = dueLeads(data.leads)
+    const unpaid = data.sales.filter(sale => remaining(sale) > 0).sort((a, b) => remaining(b) - remaining(a))
+    const toCollect = unpaid.reduce((sum, sale) => sum + remaining(sale), 0)
+    const incomplete = data.sales.filter(sale => isOpenSale(sale) && missingItems(sale).length > 0)
+    const shipments = data.shipments.filter(shipment => !shipment.is_archived && shipment.status !== 'delivered')
+    const onTheWay = data.sales.filter(sale => ['shipped', 'customs'].includes(saleStage(sale)))
+
     return (
-        <div className="p-6 lg:p-8 space-y-8">
-            {/* Header */}
-            <div>
-                <h1 className="text-2xl lg:text-3xl font-bold text-gray-900 dark:text-white tracking-tight">{t.common.dashboard}</h1>
-                <p className="text-sm text-gray-500 dark:text-gray-400 mt-1">{new Date().toLocaleDateString(undefined, { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' })}</p>
-            </div>
-
-            {/* Stat Cards */}
-            <div className="grid grid-cols-2 lg:grid-cols-4 gap-4 lg:gap-6">
-                <StatCard
-                    title={t.dashboard.totalOrders}
-                    value={stats.orders}
-                    icon={<ShoppingCart className="w-5 h-5" />}
-                    gradient="from-blue-500 to-blue-600"
-                    href="/orders"
-                />
-                {role === 'admin' && (
-                    <StatCard
-                        title={t.dashboard.totalRevenue}
-                        value={`${stats.revenue.toLocaleString()} DZD`}
-                        icon={<CreditCard className="w-5 h-5" />}
-                        gradient="from-emerald-500 to-teal-600"
-                        href="/finance"
-                    />
+        <Page
+            title={title}
+            actions={
+                <>
+                    <ButtonLink href="/orders/new">
+                        <Plus className="h-4 w-4" aria-hidden />
+                        {text.today.newLead}
+                    </ButtonLink>
+                    {isAdmin && (
+                        <ButtonLink href="/sales/new">
+                            <Plus className="h-4 w-4" aria-hidden />
+                            {text.today.newSale}
+                        </ButtonLink>
+                    )}
+                    <ButtonLink href="/inventory/new">
+                        <Plus className="h-4 w-4" aria-hidden />
+                        {text.today.newCar}
+                    </ButtonLink>
+                </>
+            }
+        >
+            <div className="grid gap-3 lg:grid-cols-12">
+                <Stage color="brand" className={isAdmin ? 'lg:col-span-5' : 'lg:col-span-7'}>
+                    <LeadsArea due={due} />
+                </Stage>
+                {isAdmin && (
+                    <>
+                        <Stage color="sea" order={1} className="lg:col-span-7">
+                            <SeaArea shipments={shipments} sales={data.sales} moving={onTheWay.length} />
+                        </Stage>
+                        <Subject color="sun" order={2} label={text.today.moneyDue} href="/sales?show=unpaid" figure={formatNumber(toCollect)} unit="DA">
+                            <Rows
+                                items={unpaid}
+                                empty={text.today.noMoney}
+                                render={sale => (
+                                    <SaleRow key={sale.id} sale={sale}>
+                                        <Money amount={remaining(sale)} className="text-sm font-semibold" />
+                                    </SaleRow>
+                                )}
+                            />
+                        </Subject>
+                        <Subject color="ice" order={3} label={text.today.incomplete} href="/sales?show=incomplete" figure={incomplete.length}>
+                            <Rows
+                                items={incomplete}
+                                empty={text.today.noIncomplete}
+                                render={sale => (
+                                    <SaleRow key={sale.id} sale={sale}>
+                                        <>
+                                            <span className="wide text-xl sm:hidden">{missingItems(sale).length}</span>
+                                            <span className="hidden max-w-44 truncate text-end text-xs sm:block">
+                                                {missingItems(sale)
+                                                    .map(item => text.sales.missing[item])
+                                                    .join(', ')}
+                                            </span>
+                                        </>
+                                    </SaleRow>
+                                )}
+                            />
+                        </Subject>
+                    </>
                 )}
-                <StatCard
-                    title={t.dashboard.inventory}
-                    value={stats.inventory}
-                    icon={<Activity className="w-5 h-5" />}
-                    gradient="from-violet-500 to-purple-600"
-                    href="/inventory"
-                />
-                <StatCard
-                    title={t.dashboard.shippingForms}
-                    value={stats.shipping}
-                    icon={<Package className="w-5 h-5" />}
-                    gradient="from-orange-500 to-amber-600"
-                    href="/shipping"
-                />
-            </div>
-
-            {/* Main Grid */}
-            <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 lg:gap-8">
-                {role === 'admin' && (
-                    <div className="bg-white dark:bg-slate-900 p-6 rounded-2xl shadow-sm border border-gray-100 dark:border-slate-800">
-                        <h2 className="text-lg font-bold text-gray-900 dark:text-white mb-4">{t.dashboard.recentActivity}</h2>
-                        <ActivityFeed />
-                    </div>
-                )}
-
-                <div className="space-y-6">
-                    {/* Quick Actions */}
-                    <div className="bg-white dark:bg-slate-900 p-6 rounded-2xl shadow-sm border border-gray-100 dark:border-slate-800">
-                        <h2 className="text-lg font-bold text-gray-900 dark:text-white mb-4">{t.dashboard.quickActions}</h2>
-                        <div className="grid grid-cols-2 gap-3">
-                            <QuickAction href="/orders/new" label={t.dashboard.newOrder} gradient="from-blue-500/10 to-indigo-500/10 dark:from-blue-500/10 dark:to-indigo-500/10" textColor="text-blue-700 dark:text-blue-400" />
-                            <QuickAction href="/finance/new" label={t.dashboard.newTransaction} gradient="from-emerald-500/10 to-teal-500/10 dark:from-emerald-500/10 dark:to-teal-500/10" textColor="text-emerald-700 dark:text-emerald-400" />
-                            <QuickAction href="/inventory/new" label={t.dashboard.addCar} gradient="from-violet-500/10 to-purple-500/10 dark:from-violet-500/10 dark:to-purple-500/10" textColor="text-violet-700 dark:text-violet-400" />
-                            <QuickAction href="/shipping/new" label={t.dashboard.shippingForm} gradient="from-orange-500/10 to-amber-500/10 dark:from-orange-500/10 dark:to-amber-500/10" textColor="text-orange-700 dark:text-orange-400" />
-                        </div>
-                    </div>
+                <div className={isAdmin ? 'lg:col-span-7' : 'lg:col-span-5'}>
                     <CurrencyConverter />
                 </div>
+                <Link href="/messages" className="group flex flex-col justify-between gap-4 rounded-lg bg-surface p-5 sm:p-6 lg:col-span-5">
+                    <span className="flex items-start justify-between gap-4">
+                        <span className="text-lg font-semibold">{text.today.unread}</span>
+                        <Arrow />
+                    </span>
+                    <span className="wide text-7xl leading-[0.9] lg:text-[11rem]">{data.unread}</span>
+                </Link>
             </div>
-        </div>
+        </Page>
     )
 }
 
-function QuickAction({ href, label, gradient, textColor }: { href: string, label: string, gradient: string, textColor: string }) {
-    return (
-        <Link href={href} className={`group p-4 bg-gradient-to-br ${gradient} rounded-xl hover:scale-[1.02] transition-all duration-200 flex items-center justify-between border border-transparent`}>
-            <span className={`text-sm font-semibold ${textColor}`}>{label}</span>
-            <ArrowUpRight className={`w-4 h-4 ${textColor} opacity-0 group-hover:opacity-100 transition-opacity`} />
-        </Link>
-    )
-}
+const Arrow = () => (
+    <span className="grid h-11 w-11 shrink-0 place-items-center rounded-full bg-night text-white transition-transform duration-200 ease-glide group-hover:scale-110">
+        <ArrowUpRight className="h-5 w-5 rtl:-scale-x-100" aria-hidden />
+    </span>
+)
 
-function StatCard({ title, value, icon, gradient, href }: { title: string, value: string | number, icon: React.ReactNode, gradient: string, href?: string }) {
-    const Content = () => (
-        <div className="group relative overflow-hidden bg-white dark:bg-slate-900 p-5 rounded-2xl shadow-sm border border-gray-100 dark:border-slate-800 hover:shadow-lg hover:shadow-gray-200/50 dark:hover:shadow-slate-900/50 transition-all duration-300 cursor-pointer">
-            <div className={`inline-flex p-2.5 rounded-xl bg-gradient-to-br ${gradient} text-white shadow-lg mb-3`}>
-                {icon}
-            </div>
-            <p className="text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider">{title}</p>
-            <p className="text-2xl font-bold text-gray-900 dark:text-white mt-1 tracking-tight">{value}</p>
-            {/* Decorative gradient blob */}
-            <div className={`absolute -top-10 -end-10 w-24 h-24 bg-gradient-to-br ${gradient} opacity-5 rounded-full blur-2xl group-hover:opacity-10 transition-opacity duration-500`} />
-        </div>
-    )
-
-    if (href) {
-        return (
-            <Link href={href} className="block">
-                <Content />
-            </Link>
-        )
+function LeadsArea({ due }: { due: Lead[] }) {
+    const { text } = useText()
+    // The car most of these clients ask for stands in the picture.
+    const wanted = new Map<string, number>()
+    for (const lead of due) {
+        const cut = carCut(leadCar(lead))
+        if (cut) wanted.set(cut, (wanted.get(cut) || 0) + 1)
     }
+    const picture = [...wanted].sort((a, b) => b[1] - a[1])[0]?.[0]
 
-    return <Content />
+    return (
+        <div className="flex h-full flex-col p-5 sm:p-6">
+            <Link href="/orders" className="text-lg font-semibold">
+                {text.today.leadsDue}
+            </Link>
+            <div className="relative mt-1 mb-4 min-h-44 flex-1 sm:min-h-56">
+                <p className="wide text-[8.5rem] leading-[0.9] sm:text-[11rem]">{due.length}</p>
+                {picture && (
+                    <div className="absolute -end-8 bottom-0 w-[68%] animate-drive sm:w-[74%]">
+                        <GroundShadow />
+                        <img src={picture} alt="" className="relative w-full" />
+                    </div>
+                )}
+            </div>
+            {due.length === 0 ? (
+                <p className="text-sm">{text.today.noLeadsDue}</p>
+            ) : (
+                <>
+                    <ul className="mb-4 grid grid-cols-2 gap-x-4 gap-y-2">
+                        {due.slice(0, 4).map(lead => (
+                            <li key={lead.id} className="min-w-0">
+                                <Link href={`/orders/details?id=${lead.id}`} className="block hover:underline">
+                                    <span dir="auto" className="block truncate text-sm font-semibold">
+                                        {lead.customer_name}
+                                    </span>
+                                    <bdi className="block truncate text-xs">
+                                        {[leadCar(lead), leadBudget(lead)].filter(Boolean).join(', ') || text.common.daysAgo(daysSince(lead.created_at))}
+                                    </bdi>
+                                </Link>
+                            </li>
+                        ))}
+                    </ul>
+                    <ButtonLink look="ink" href="/orders/call" className="self-start">
+                        <Phone className="h-4 w-4" aria-hidden />
+                        {text.today.startCalling}
+                    </ButtonLink>
+                </>
+            )}
+        </div>
+    )
 }
+
+interface SeaAreaProps {
+    shipments: Shipment[]
+    sales: Sale[]
+    moving: number
+}
+
+function SeaArea({ shipments, sales, moving }: SeaAreaProps) {
+    const { text } = useText()
+    const voyages = shipments.flatMap(shipment => {
+        const progress = voyageProgress(shipment)
+        return progress === null ? [] : [{ name: shipment.name, progress }]
+    })
+    return (
+        <div className="flex h-full flex-col">
+            <div className="relative z-10 flex items-start justify-between p-5 pb-0 sm:p-6 sm:pb-0">
+                <Link href="/shipments" className="text-lg font-semibold">
+                    {text.today.carsMoving}
+                </Link>
+                <p className="wide text-7xl leading-[0.9]">{moving}</p>
+            </div>
+            <SeaMap voyages={voyages} className="mt-3 w-full flex-1 sm:-mt-12" />
+            {shipments.length === 0 ? (
+                <p className="p-6 text-sm">{text.today.noShipments}</p>
+            ) : (
+                <ul className="grid gap-2 p-3 sm:grid-cols-3">
+                    {shipments.slice(0, 3).map(shipment => (
+                        <ShipmentItem key={shipment.id} shipment={shipment} cars={sales.filter(sale => sale.batch_name === shipment.name).length} />
+                    ))}
+                </ul>
+            )}
+        </div>
+    )
+}
+
+function ShipmentItem({ shipment, cars }: { shipment: Shipment; cars: number }) {
+    const { text, formatDate } = useText()
+    const day = (value: string) => formatDate(value, { day: 'numeric', month: 'short' })
+    const isLate = !!shipment.eta && shipment.status === 'shipped' && new Date(shipment.eta) < new Date(new Date().toDateString())
+    return (
+        <li>
+            <Link href="/shipments" className="block h-full rounded-md bg-white/10 px-4 py-3 transition-colors hover:bg-white/20">
+                <span className="flex items-baseline justify-between gap-2">
+                    <bdi className="truncate text-sm font-semibold">{shipment.name}</bdi>
+                    <span className="text-xs whitespace-nowrap">{text.stage[shipment.status as 'preparing']}</span>
+                </span>
+                <span className="block text-xs text-white/75">
+                    {text.common.cars(cars)}
+                    {shipment.eta && `, ${day(shipment.eta)}`}
+                </span>
+                {shipment.status === 'preparing' && shipment.files_deadline && (
+                    <span className="block text-xs text-sun">
+                        {text.shipments.deadline}: {day(shipment.files_deadline)}
+                    </span>
+                )}
+                {isLate && <span className="block text-xs text-sun">{text.today.late}</span>}
+            </Link>
+        </li>
+    )
+}
+
+interface SubjectProps {
+    color: StageColor
+    order: number
+    label: string
+    href: string
+    figure: ReactNode
+    unit?: string
+    children: ReactNode
+}
+
+const Subject = ({ color, order, label, href, figure, unit, children }: SubjectProps) => (
+    <Stage color={color} order={order} className="flex flex-col lg:col-span-6">
+        <Link href={href} className="group relative block p-5 pb-4 sm:p-6 sm:pb-4">
+            <span>
+                <span className="block text-lg font-semibold">{label}</span>
+                <span className="wide mt-6 block text-[2.3rem] sm:mt-3 leading-none sm:text-5xl">
+                    <bdi>
+                        {figure}
+                        {unit && <span className="ms-2 text-xl">{unit}</span>}
+                    </bdi>
+                </span>
+            </span>
+            <span className="absolute end-5 top-5">
+                <Arrow />
+            </span>
+        </Link>
+        {children}
+    </Stage>
+)
+
+interface RowsProps<T> {
+    items: T[]
+    empty: string
+    render: (item: T) => ReactNode
+}
+
+const Rows = <T,>({ items, empty, render }: RowsProps<T>) =>
+    items.length === 0 ? <p className="px-6 pb-6 text-sm">{empty}</p> : <ul className="px-2 pb-2 sm:px-3 sm:pb-3">{items.slice(0, ROWS).map(render)}</ul>
+
+const SaleRow = ({ sale, children }: { sale: Sale; children: ReactNode }) => (
+    <li>
+        <Link
+            href={`/sales/details?id=${sale.id}`}
+            className="flex min-h-15 items-center justify-between gap-3 rounded-md px-3 py-1.5 transition-colors hover:bg-white/35"
+        >
+            <CarThumb model={sale.car_model} className="max-sm:w-13" />
+            <span className="min-w-0 flex-1">
+                <bdi className="line-clamp-2 text-sm font-semibold sm:line-clamp-1">{saleCar(sale)}</bdi>
+                <bdi className="block truncate text-xs">{sale.customer_name}</bdi>
+            </span>
+            {children}
+        </Link>
+    </li>
+)

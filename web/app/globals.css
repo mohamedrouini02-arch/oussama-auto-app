@@ -1,214 +1,231 @@
 @import "tailwindcss";
 
-/* Tailwind v4: Enable class-based dark mode for next-themes */
+/* Dark mode follows the .dark class set by next-themes */
 @custom-variant dark (&:where(.dark, .dark *));
 
 :root {
-  --background: #f8fafc;
-  --foreground: #0f172a;
-  --card: #ffffff;
-  --card-foreground: #0f172a;
-  --popover: #ffffff;
-  --popover-foreground: #0f172a;
-  --primary: #2563eb;
-  --primary-foreground: #ffffff;
-  --secondary: #f1f5f9;
-  --secondary-foreground: #0f172a;
-  --muted: #f1f5f9;
-  --muted-foreground: #64748b;
-  --accent: #f1f5f9;
-  --accent-foreground: #0f172a;
-  --destructive: #ef4444;
-  --destructive-foreground: #ffffff;
-  --border: #e2e8f0;
-  --input: #e2e8f0;
-  --ring: #2563eb;
-  --radius: 0.75rem;
+  --page: #f3f5f6;
+  --surface: #ffffff;
+  --raised: #e8edef;
+  --ink: #0e1113;
+  --muted: #5a636b;
+  --line: #e1e6e9;
+  --field: #eef2f4;
+  --brand: #ff5a0a;
+  --brand-text: #b83a00;
+  --brand-tint: #ffe9de;
+  --ok: #0f6b3a;
+  --ok-tint: #dcf3e5;
+  --warn: #7a4f00;
+  --warn-tint: #ffefc7;
+  --danger: #b3261e;
+  --danger-tint: #fde5e2;
+  --menu: #0e1113;
+  --pill: var(--surface);
+  --lift: 0 24px 60px -28px rgb(14 17 19 / 0.35);
   color-scheme: light;
 }
 
 .dark {
-  --background: #020617;
-  --foreground: #f8fafc;
-  --card: #0f172a;
-  --card-foreground: #f8fafc;
-  --popover: #0f172a;
-  --popover-foreground: #f8fafc;
-  --primary: #3b82f6;
-  --primary-foreground: #ffffff;
-  --secondary: #1e293b;
-  --secondary-foreground: #f8fafc;
-  --muted: #1e293b;
-  --muted-foreground: #94a3b8;
-  --accent: #1e293b;
-  --accent-foreground: #f8fafc;
-  --destructive: #7f1d1d;
-  --destructive-foreground: #f8fafc;
-  --border: #1e293b;
-  --input: #1e293b;
-  --ring: #3b82f6;
+  --page: #0e1113;
+  --surface: #181d21;
+  --raised: #262d32;
+  --ink: #f3f5f6;
+  --muted: #a1abb2;
+  --line: #2a3136;
+  --field: #232a2f;
+  --brand-text: #ff9460;
+  --brand-tint: #3d2014;
+  --ok: #5fd398;
+  --ok-tint: #12331f;
+  --warn: #ffc95c;
+  --warn-tint: #38290c;
+  --danger: #ff9187;
+  --danger-tint: #401b18;
+  --menu: #181d21;
+  --lift: 0 24px 60px -28px rgb(0 0 0 / 0.8);
   color-scheme: dark;
 }
 
 @theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
-  --color-card: var(--card);
-  --color-card-foreground: var(--card-foreground);
-  --color-popover: var(--popover);
-  --color-popover-foreground: var(--popover-foreground);
-  --color-primary: var(--primary);
-  --color-primary-foreground: var(--primary-foreground);
-  --color-secondary: var(--secondary);
-  --color-secondary-foreground: var(--secondary-foreground);
+  --color-page: var(--page);
+  --color-surface: var(--surface);
+  --color-raised: var(--raised);
+  --color-ink: var(--ink);
   --color-muted: var(--muted);
-  --color-muted-foreground: var(--muted-foreground);
-  --color-accent: var(--accent);
-  --color-accent-foreground: var(--accent-foreground);
-  --color-destructive: var(--destructive);
-  --color-destructive-foreground: var(--destructive-foreground);
-  --color-border: var(--border);
-  --color-input: var(--input);
-  --color-ring: var(--ring);
-  --radius-lg: var(--radius);
-  --radius-md: calc(var(--radius) - 2px);
-  --radius-sm: calc(var(--radius) - 4px);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
+  --color-line: var(--line);
+  --color-brand: var(--brand);
+  --color-brand-text: var(--brand-text);
+  --color-brand-tint: var(--brand-tint);
+  --color-ok: var(--ok);
+  --color-ok-tint: var(--ok-tint);
+  --color-warn: var(--warn);
+  --color-warn-tint: var(--warn-tint);
+  --color-danger: var(--danger);
+  --color-danger-tint: var(--danger-tint);
+  --color-field: var(--field);
+  /* Buttons and selects: white on the page, tinted on a white surface. */
+  --color-pill: var(--pill);
+  --color-menu: var(--menu);
+  /* Stage colours keep their value in dark mode: ink text on all but the sea. */
+  --color-night: #0e1113;
+  --color-sun: #ffc53a;
+  --color-ice: #cfe0ea;
+  --color-sea: #0a3445;
+  --font-sans: var(--font-text), "Segoe UI", Tahoma, sans-serif;
+  --font-number: var(--font-wide), var(--font-text), sans-serif;
+  --radius-sm: 10px;
+  --radius-md: 18px;
+  --radius-lg: 28px;
+  --shadow-lift: var(--lift);
+  --ease-glide: cubic-bezier(0.2, 0.8, 0.2, 1);
+  --animate-rise: rise 0.3s var(--ease-glide) both;
+  --animate-drive: drive 0.3s var(--ease-glide) both;
 }
 
 body {
-  background: var(--background);
-  color: var(--foreground);
-  font-family: var(--font-sans), Arial, Helvetica, sans-serif;
-  -webkit-font-smoothing: antialiased;
-  -moz-osx-font-smoothing: grayscale;
-  @apply bg-gray-50 dark:bg-slate-950 text-slate-900 dark:text-slate-50 transition-colors duration-300;
+  @apply bg-page text-ink font-sans antialiased;
 }
 
-html {
-  @apply bg-gray-50 dark:bg-slate-950;
+@keyframes rise {
+  from {
+    opacity: 0;
+    transform: translateY(14px);
+  }
 }
 
-/* Modern Scrollbar */
-::-webkit-scrollbar {
-  width: 6px;
-  height: 6px;
+@keyframes drive {
+  from {
+    opacity: 0;
+    transform: translateX(56px);
+  }
 }
 
-::-webkit-scrollbar-track {
-  background: transparent;
+/* What stands on a white surface. */
+.on-surface {
+  --pill: var(--field);
 }
 
-::-webkit-scrollbar-thumb {
-  background: #94a3b8;
-  border-radius: 9999px;
+/* Archivo at its widest cut, for model names and large numbers. */
+.wide {
+  font-family: var(--font-number);
+  font-stretch: 125%;
+  font-weight: 800;
+  letter-spacing: -0.02em;
 }
 
-.dark ::-webkit-scrollbar-thumb {
-  background: #475569;
+/* Dialogs glide in and out from the bottom edge. */
+dialog {
+  transition:
+    transform 0.28s var(--ease-glide),
+    opacity 0.2s;
 }
 
-::-webkit-scrollbar-thumb:hover {
-  background: #64748b;
+dialog::backdrop {
+  transition: opacity 0.2s;
 }
 
-/* Hide scrollbar utilities */
-.scrollbar-hide::-webkit-scrollbar {
-  display: none;
-}
-
-.scrollbar-hide {
-  -ms-overflow-style: none;
-  scrollbar-width: none;
-}
-
-/* Print Styles */
-@media print {
-  @page {
-    size: A4 portrait;
-    margin: 0;
+@starting-style {
+  dialog[open] {
+    opacity: 0;
+    transform: translateY(32px);
   }
 
-  :root, .dark {
-    --background: #ffffff !important;
-    --foreground: #000000 !important;
-    color-scheme: light !important;
+  dialog[open]::backdrop {
+    opacity: 0;
   }
+}
 
+h1, h2, h3 {
+  @apply font-sans;
+  text-wrap: balance;
+}
+
+:focus-visible {
+  outline: 2px solid var(--brand);
+  outline-offset: 2px;
+}
+
+@media (prefers-reduced-motion: reduce) {
   * {
-    -webkit-print-color-adjust: exact !important;
+    transition-duration: 0.01ms !important;
+    animation-duration: 0.01ms !important;
+    animation-delay: 0s !important;
+  }
+}
+
+/* Printed documents: each sets its own @page size, and only its sheets print. */
+@media print {
+  * {
     print-color-adjust: exact !important;
-    color-adjust: exact !important;
   }
 
-  html, body {
-    -webkit-print-color-adjust: exact !important;
-    print-color-adjust: exact !important;
-    background-color: white !important;
-    color: black !important;
-    overflow: visible !important;
-    height: auto !important;
-    width: 210mm !important;
-    margin: 0 !important;
-    padding: 0 !important;
+  :root,
+  .dark,
+  html,
+  body {
+    color-scheme: light;
+    background: white !important;
+  }
+}
+
+.paper {
+  background: white;
+  color: #17191c;
+  color-scheme: light;
+  margin-inline: auto;
+  border: 1px solid #d9dcde;
+}
+
+.paper-a4 {
+  width: 210mm;
+  min-height: 297mm;
+  padding: 14mm 16mm 10mm;
+  display: flex;
+  flex-direction: column;
+}
+
+.paper-a4 + .paper-a4 {
+  margin-top: 1.5rem;
+}
+
+/* On a phone the whole sheet fits the screen; printing keeps its real size. */
+@media screen and (max-width: 640px) {
+  .paper {
+    zoom: 0.44;
   }
 
-  /* Reset dashboard wrappers without breaking fixed A4 pages */
-  main,
-  section,
-  #__next,
-  body > div,
-  .min-h-screen {
-    overflow: visible !important;
-    min-height: 0 !important;
-    height: auto !important;
-    background: transparent !important;
+  .paper-landscape {
+    zoom: 0.33;
+  }
+}
+
+.paper [contenteditable]:empty::before {
+  content: '............................';
+  color: #5b6167;
+}
+
+@media print {
+  .paper {
+    margin: 0;
+    border: 0;
   }
 
-  /* Specific A4 Document Sheets: EXACT 210mm x 297mm bounds */
-  .bon-de-commande-sheet,
-  .contract-page {
-    width: 210mm !important;
-    min-width: 210mm !important;
-    max-width: 210mm !important;
-    height: 297mm !important;
-    min-height: 297mm !important;
-    max-height: 297mm !important;
-    box-sizing: border-box !important;
-    page-break-inside: avoid !important;
-    break-inside: avoid !important;
-    background-color: white !important;
-    color: black !important;
+  .paper-a4 {
+    height: 297mm;
+    overflow: hidden;
+    break-inside: avoid;
   }
 
-  .bon-de-commande-sheet {
-    overflow: visible !important;
-    page-break-after: avoid !important;
-    break-after: avoid !important;
+  .paper-a4 + .paper-a4 {
+    margin-top: 0;
+    break-before: page;
   }
+}
 
-  .contract-page {
-    overflow: hidden !important;
-    page-break-after: always !important;
-    break-after: page !important;
-  }
-
-  .contract-page-last {
-    page-break-after: auto !important;
-    break-after: auto !important;
-  }
-
-  .no-print,
-  .print\:hidden,
-  nav,
-  aside,
-  footer,
-  header {
-    display: none !important;
-  }
-
-  .print-only {
-    display: block !important;
-  }
+/* An Arabic name in the English layout, or the reverse, lines up with the rest of its row. */
+bdi,
+span[dir='auto'] {
+  text-align: -webkit-match-parent;
+  text-align: match-parent;
 }

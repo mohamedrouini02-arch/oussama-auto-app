@@ -1,354 +1,186 @@
 'use client'
 
-import ShareCarModal from '@/components/ShareCarModal'
-import AssignCarModal from '@/components/inventory/AssignCarModal'
-import { useLanguage } from '@/context/LanguageContext'
-import { Database } from '@/lib/database.types'
-import { supabase } from '@/lib/supabase'
-import { ArrowLeft, Edit, Link as LinkIcon, MapPin, MessageCircle, Trash2 } from 'lucide-react'
+import ReserveCarDialog from '@/components/stock/ReserveCarDialog'
+import ShareCarDialog from '@/components/stock/ShareCarDialog'
+import CarPhoto from '@/components/stock/CarPhoto'
+import { Badge, Button, buttonClass, ButtonLink, Fact, LoadState, Money, Page, Panel } from '@/components/ui'
+import ConfirmButton from '@/components/ui/ConfirmButton'
+import { withQuery } from '@/components/ui/with-query'
+import { useAsyncData } from '@/hooks/useAsyncData'
+import { usePermissions } from '@/hooks/usePermissions'
+import { useText } from '@/hooks/useText'
+import { stockCarName, stockStatus, thirdBirthday } from '@/lib/stock'
+import { websiteCarUrl } from '@/lib/website'
+import { deleteCar, fetchCar, fetchLead, fetchOpenSaleForCar, releaseCar } from '@/lib/workflow-api'
+import { ExternalLink, Link2, MessageCircle } from 'lucide-react'
 import Link from 'next/link'
-import { useRouter, useSearchParams } from 'next/navigation'
-import { Suspense, useEffect, useState } from 'react'
+import { useRouter } from 'next/navigation'
+import { useState } from 'react'
 
-type Car = Database['public']['Tables']['car_inventory']['Row']
-
-function CarDetailsContent() {
-    const searchParams = useSearchParams()
-    const id = searchParams.get('id')
+function CarDetails({ query }: { query: URLSearchParams }) {
+    const { text, formatDate } = useText()
     const router = useRouter()
-    const { t } = useLanguage()
-    const [car, setCar] = useState<Car | null>(null)
-    const [loading, setLoading] = useState(true)
-    const [activeImage, setActiveImage] = useState(0)
-
-    const [assignedOrder, setAssignedOrder] = useState<any>(null)
-    const [assignModalOpen, setAssignModalOpen] = useState(false)
-    const [shareModalOpen, setShareModalOpen] = useState(false)
-
-    useEffect(() => {
-        if (id) {
-            fetchCar()
-        } else {
-            setLoading(false)
-        }
+    const { canEdit, isAdmin } = usePermissions()
+    const [dialog, setDialog] = useState<'share' | 'reserve' | null>(null)
+    const [copied, setCopied] = useState(false)
+    const id = query.get('id') || ''
+    const { data, loading, error, reload } = useAsyncData(async () => {
+        const [car, sale] = await Promise.all([fetchCar(id), fetchOpenSaleForCar(id)])
+        const lead = car?.assigned_to_order ? await fetchLead(Number(car.assigned_to_order)) : null
+        return { car, sale, lead }
     }, [id])
+    const car = data?.car
 
-    async function fetchCar() {
-        if (!id) return
-        try {
-            const { data, error } = await (supabase.from('car_inventory') as any)
-                .select('*')
-                .eq('id', id)
-                .single()
-
-            if (error) throw error
-            setCar(data)
-
-            if (data.assigned_to_order) {
-                const { data: orderData } = await supabase
-                    .from('orders')
-                    .select('*')
-                    .eq('id', parseInt(data.assigned_to_order))
-                    .single()
-
-                if (orderData) {
-                    setAssignedOrder(orderData)
-                }
-            } else {
-                setAssignedOrder(null)
-            }
-        } catch (error) {
-            console.error('Error fetching car:', error)
-            alert('Car not found')
-            router.push('/inventory')
-        } finally {
-            setLoading(false)
-        }
+    if (!data || !car) {
+        return (
+            <Page title={text.stock.title} back={{ href: '/inventory', label: text.stock.title }}>
+                <LoadState loading={loading} error={error} onRetry={reload} />
+            </Page>
+        )
     }
 
-    const updateStatus = async (status: string) => {
-        if (!car) return
-        try {
-            const { error } = await (supabase.from('car_inventory') as any)
-                .update({ status })
-                .eq('id', car.id)
-
-            if (error) throw error
-            setCar({ ...car, status })
-        } catch {
-            alert('Error updating status')
-        }
-    }
-
-    const getImageUrl = (path: string) => path.startsWith('http') ? path : supabase.storage.from('car-media').getPublicUrl(path).data.publicUrl
-
-    if (loading) return <div className="p-8 text-center">{t.inventory.loading}</div>
-    if (!id || !car) return <div className="p-8 text-center">{t.inventory.noCars}</div>
-
-    const images = car.photos_urls || []
+    const status = stockStatus(car)
+    const birthday = car.first_registration ? thirdBirthday(car.first_registration) : null
+    const otherPhotos = car.photos_urls?.slice(1) || []
 
     return (
-        <div className="p-4 md:p-8 max-w-6xl mx-auto">
-            <div className="mb-6 flex flex-col md:flex-row justify-between items-start gap-4">
-                <div>
-                    <Link href="/inventory" className="text-gray-500 hover:text-gray-900 dark:text-gray-400 dark:hover:text-white flex items-center gap-2 mb-4">
-                        <ArrowLeft className="w-4 h-4" />
-                        {t.common.back}
-                    </Link>
-                    <h1 className="text-3xl font-bold text-gray-900 dark:text-white">{car.year} {car.brand} {car.model}</h1>
-                    <div className="flex items-center gap-2 mt-2">
-                        <span className="font-mono text-sm text-gray-500 bg-gray-100 dark:bg-slate-800 dark:text-gray-400 px-2 py-1 rounded">{car.vin}</span>
-                        <span className={`px-2 py-1 rounded text-xs font-bold uppercase ${car.status === 'available' ? 'bg-green-100 text-green-800 dark:bg-green-900/30 dark:text-green-400' :
-                            car.status === 'reserved' ? 'bg-yellow-100 text-yellow-800 dark:bg-yellow-900/30 dark:text-yellow-400' :
-                                'bg-gray-100 text-gray-800 dark:bg-slate-800 dark:text-gray-300'
-                            }`}>
-                            {/* @ts-ignore */}
-                            {t.inventory[car.status?.toLowerCase()] || car.status}
-                        </span>
-                    </div>
-                </div>
-                <div className="flex flex-wrap gap-3 w-full md:w-auto">
-                    <button
-                        onClick={() => setShareModalOpen(true)}
-                        className="px-4 py-2 bg-green-50 text-green-600 dark:bg-green-900/20 dark:text-green-400 rounded-lg hover:bg-green-100 dark:hover:bg-green-900/30 transition flex items-center gap-2"
-                    >
-                        <MessageCircle className="w-4 h-4" />
-                        {t.inventory.share}
-                    </button>
-                    {car.assigned_to_order ? (
-                        <button
-                            onClick={async () => {
-                                if (!confirm(t.modals.assignCarTitle.replace('Assign', 'Unassign') + '?')) return
-                                try {
-                                    // 1. Update Car
-                                    const { error: carError } = await (supabase.from('car_inventory') as any)
-                                        .update({ assigned_to_order: null, status: 'available' })
-                                        .eq('id', car.id)
-                                    if (carError) throw carError
-
-                                    // 2. Update Order
-                                    const { error: orderError } = await (supabase.from('orders') as any)
-                                        .update({ status: 'confirmed', assigned_car_id: null })
-                                        .eq('id', car.assigned_to_order)
-                                    if (orderError) throw orderError
-
-                                    // 3. Try to delete related transaction
-                                    await supabase.from('financial_transactions')
-                                        .delete()
-                                        .match({ related_car_id: car.id, related_order_id: car.assigned_to_order })
-
-                                    alert('Car unassigned successfully')
-                                    fetchCar()
-                                } catch (error) {
-                                    console.error('Error unassigning:', error)
-                                    alert('Failed to unassign car')
-                                }
-                            }}
-                            className="px-4 py-2 bg-red-50 text-red-600 dark:bg-red-900/20 dark:text-red-400 rounded-lg hover:bg-red-100 dark:hover:bg-red-900/30 transition flex items-center gap-2"
-                        >
-                            <LinkIcon className="w-4 h-4" />
-                            {t.inventory.unassign}
-                        </button>
-                    ) : (
-                        <button
-                            onClick={() => setAssignModalOpen(true)}
-                            className="px-4 py-2 bg-purple-50 text-purple-600 dark:bg-purple-900/20 dark:text-purple-400 rounded-lg hover:bg-purple-100 dark:hover:bg-purple-900/30 transition flex items-center gap-2"
-                        >
-                            <LinkIcon className="w-4 h-4" />
-                            {t.inventory.assign}
-                        </button>
+        <Page
+            title={stockCarName(car)}
+            subtitle={<Badge tone={status === 'available' ? 'ok' : 'neutral'}>{text.stock[status]}</Badge>}
+            back={{ href: '/inventory', label: text.stock.title }}
+            actions={
+                <>
+                    {status === 'available' && isAdmin && (
+                        <Button look="primary" onClick={() => setDialog('reserve')}>
+                            {text.stock.reserve}
+                        </Button>
                     )}
-                    <Link
-                        href={`/inventory/edit?id=${car.id}`}
-                        className="px-4 py-2 bg-blue-50 text-blue-600 dark:bg-blue-900/20 dark:text-blue-400 rounded-lg hover:bg-blue-100 dark:hover:bg-blue-900/30 transition flex items-center gap-2"
-                    >
-                        <Edit className="w-4 h-4" />
-                        {t.common.edit}
-                    </Link>
-                    <button
-                        onClick={async () => {
-                            if (!confirm(t.common.delete + '?')) return
-                            try {
-                                const { error } = await supabase.from('car_inventory').delete().eq('id', car.id)
-                                if (error) throw error
-                                router.push('/inventory')
-                            } catch (error) {
-                                console.error('Error deleting car:', error)
-                                alert('Failed to delete car')
-                            }
-                        }}
-                        className="px-4 py-2 bg-red-50 text-red-600 dark:bg-red-900/20 dark:text-red-400 rounded-lg hover:bg-red-100 dark:hover:bg-red-900/30 transition flex items-center gap-2"
-                    >
-                        <Trash2 className="w-4 h-4" />
-                        {t.common.delete}
-                    </button>
-                </div>
-            </div>
-
-            <AssignCarModal
-                car={car}
-                isOpen={assignModalOpen}
-                onClose={() => setAssignModalOpen(false)}
-                onAssign={fetchCar}
-            />
-            <ShareCarModal
-                car={car}
-                isOpen={shareModalOpen}
-                onClose={() => setShareModalOpen(false)}
-            />
-
-            <div className="grid grid-cols-1 lg:grid-cols-2 gap-8">
-                {/* Image Gallery */}
-                <div className="space-y-4">
-                    <div className="aspect-video bg-gray-100 dark:bg-slate-800 rounded-xl overflow-hidden shadow-sm border border-gray-200 dark:border-slate-700 relative">
-                        {images.length > 0 ? (
-                            <img
-                                src={getImageUrl(images[activeImage])}
-                                alt="Car Main"
-                                className="w-full h-full object-contain"
-                            />
-                        ) : (
-                            <div className="w-full h-full flex items-center justify-center text-gray-400 dark:text-gray-500">
-                                {t.inventory.noImage}
-                            </div>
-                        )}
-                    </div>
-                    {images.length > 1 && (
-                        <div className="flex gap-2 overflow-x-auto pb-2">
-                            {images.map((img, idx) => (
-                                <button
-                                    key={idx}
-                                    onClick={() => setActiveImage(idx)}
-                                    className={`w-20 h-20 flex-shrink-0 rounded-lg overflow-hidden border-2 transition ${activeImage === idx ? 'border-blue-500' : 'border-transparent hover:border-gray-300 dark:hover:border-slate-600'
-                                        }`}
-                                >
-                                    <img src={getImageUrl(img)} alt={`Thumb ${idx}`} className="w-full h-full object-cover" />
-                                </button>
+                    {status === 'available' && (
+                        <Button look="whatsapp" onClick={() => setDialog('share')}>
+                            <MessageCircle className="h-4 w-4" aria-hidden />
+                            {text.stock.share}
+                        </Button>
+                    )}
+                    {canEdit(car) && <ButtonLink href={`/inventory/edit?id=${id}`}>{text.common.edit}</ButtonLink>}
+                </>
+            }
+        >
+            <div className="grid grid-cols-1 items-start gap-3 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.2fr)]">
+                <div className="space-y-2">
+                    <CarPhoto car={car} className="aspect-[4/5] w-full rounded-lg" />
+                    {otherPhotos.length > 0 && (
+                        <div className="grid grid-cols-4 gap-2">
+                            {otherPhotos.map((photo, index) => (
+                                <a key={photo} href={photo} target="_blank" rel="noopener noreferrer">
+                                    <img src={photo} alt={`${stockCarName(car)} ${index + 2}`} loading="lazy" className="aspect-[4/5] w-full rounded-md object-cover" />
+                                </a>
                             ))}
                         </div>
                     )}
-
-                    {/* Video Player */}
-                    {car.video_url && (
-                        <div className="mt-8">
-                            <h2 className="text-lg font-bold mb-4 dark:text-white">{t.forms.media}</h2>
-                            <div className="aspect-video bg-black rounded-xl overflow-hidden">
-                                <video
-                                    src={car.video_url}
-                                    controls
-                                    className="w-full h-full"
-                                    poster={car.photos_urls?.[0]}
-                                />
-                            </div>
-                        </div>
-                    )}
+                    {car.video_url && <video src={car.video_url} controls preload="metadata" className="w-full rounded-md bg-night" />}
                 </div>
-
-                {/* Details Sidebar */}
-                <div className="space-y-6">
-                    <div className="bg-white dark:bg-slate-900 p-6 rounded-xl shadow-sm border border-gray-100 dark:border-slate-800">
-                        <h2 className="text-xl font-bold text-gray-900 dark:text-white mb-4">{t.common.viewDetails}</h2>
-
-                        {/* Status Change Buttons */}
-                        <div className="mb-6 pb-6 border-b border-gray-100 dark:border-slate-800">
-                            <span className="block text-sm text-gray-500 dark:text-gray-400 mb-2">Status</span>
-                            <div className="flex gap-2">
-                                {['available', 'reserved', 'sold'].map((status) => (
-                                    <button
-                                        key={status}
-                                        onClick={() => updateStatus(status)}
-                                        className={`px-3 py-1 rounded-full text-xs font-bold uppercase transition ${car.status === status
-                                            ? 'bg-blue-600 text-white'
-                                            : 'bg-gray-100 text-gray-500 hover:bg-gray-200 dark:bg-slate-800 dark:text-gray-400 dark:hover:bg-slate-700'
-                                            }`}
-                                    >
-                                        {/* @ts-ignore */}
-                                        {t.inventory[status] || status}
-                                    </button>
-                                ))}
-                            </div>
-                        </div>
-
-                        <div className="grid grid-cols-1 sm:grid-cols-2 gap-y-4 gap-x-8">
-                            <div>
-                                <span className="block text-sm text-gray-500 dark:text-gray-400 mb-1">{t.inventory.year}</span>
-                                <span className="font-medium text-lg dark:text-white">{car.year}</span>
-                            </div>
-                            <div>
-                                <span className="block text-sm text-gray-500 dark:text-gray-400 mb-1">{t.common.model}</span>
-                                <span className="font-medium text-lg dark:text-white">{car.brand} {car.model}</span>
-                            </div>
-                            <div>
-                                <span className="block text-sm text-gray-500 dark:text-gray-400 mb-1">Color</span>
-                                <span className="font-medium capitalization dark:text-white">{car.color || '-'}</span>
-                            </div>
-                            <div>
-                                <span className="block text-sm text-gray-500 dark:text-gray-400 mb-1">Mileage</span>
-                                <span className="font-medium dark:text-white">{car.mileage?.toLocaleString()} km</span>
-                            </div>
-                            <div>
-                                <span className="block text-sm text-gray-500 dark:text-gray-400 mb-1">Location</span>
-                                <span className="font-medium flex items-center gap-1 dark:text-white">
-                                    <MapPin className="w-4 h-4 text-gray-400" />
-                                    {car.location}
-                                </span>
-                            </div>
-                            <div>
-                                <span className="block text-sm text-gray-500 dark:text-gray-400 mb-1">Selling Price</span>
-                                <span className="font-bold text-xl text-blue-600 dark:text-blue-400">{car.selling_price?.toLocaleString()} {car.currency}</span>
-                            </div>
-                        </div>
-                    </div>
-
-                    {assignedOrder && (
-                        <div className="bg-white dark:bg-slate-900 p-6 rounded-xl shadow-sm border border-gray-100 dark:border-slate-800 border-s-4 border-s-blue-500">
-                            <h2 className="text-lg font-bold mb-4 dark:text-white">Assigned Order</h2>
-                            <div className="space-y-3">
-                                <div>
-                                    <p className="text-sm text-gray-500 dark:text-gray-400">{t.finance.clientName}</p>
-                                    <p className="font-bold text-gray-900 dark:text-white">{assignedOrder.customer_name}</p>
-                                </div>
-                                <div>
-                                    <p className="text-sm text-gray-500 dark:text-gray-400">Reference</p>
-                                    <p className="font-mono text-gray-700 dark:text-gray-300">#{assignedOrder.reference_number}</p>
-                                </div>
-                                <Link
-                                    href={`/orders/details?id=${assignedOrder.id}`}
-                                    className="block w-full text-center py-2 bg-blue-50 text-blue-600 dark:bg-blue-900/20 dark:text-blue-400 rounded-lg hover:bg-blue-100 dark:hover:bg-blue-900/30 transition font-medium mt-2"
-                                >
-                                    View Order
-                                </Link>
-                            </div>
+                <div className="space-y-3">
+                    <Panel>
+                        <Money amount={car.selling_price || 0} millions className="wide text-3xl whitespace-normal sm:text-4xl" />
+                        <dl className="mt-5 grid grid-cols-2 gap-4 sm:grid-cols-3">
+                            <Fact label={text.stock.mileage}>{car.mileage?.toLocaleString('en-US')}</Fact>
+                            <Fact label={text.stock.color}>{car.color}</Fact>
+                            <Fact label={text.stock.trim}>{car.trim}</Fact>
+                            <Fact label={text.stock.energy}>{(text.stock.energies as Record<string, string>)[car.energy || ''] ?? car.energy}</Fact>
+                            <Fact label={text.stock.transmission}>
+                                {(text.stock.gearboxes as Record<string, string>)[car.transmission || ''] ?? car.transmission}
+                            </Fact>
+                            <Fact label={text.stock.location}>{car.location}</Fact>
+                            <Fact label={text.stock.firstRegistration}>
+                                {birthday && (
+                                    <>
+                                        {formatDate(car.first_registration)}
+                                        <span className={`block text-xs ${birthday < new Date() ? 'text-danger' : 'text-muted'}`}>
+                                            {birthday < new Date() ? text.stock.tooOld : text.stock.turnsThree(formatDate(birthday))}
+                                        </span>
+                                    </>
+                                )}
+                            </Fact>
+                            <Fact label={text.stock.vin}>{car.vin || car.vin_number}</Fact>
+                            {isAdmin && <Fact label={text.stock.buying}>{car.buying_price_krw?.toLocaleString('en-US')}</Fact>}
+                            <Fact label={text.stock.addedBy}>{car.added_by_name}</Fact>
+                        </dl>
+                        {car.notes && (
+                            <p dir="auto" className="mt-5 rounded-md bg-raised p-3 text-sm whitespace-pre-line">
+                                {car.notes}
+                            </p>
+                        )}
+                    </Panel>
+                    {status === 'available' && (
+                        <div className="flex flex-wrap gap-2">
+                            <a href={websiteCarUrl(id)} target="_blank" rel="noopener noreferrer" className={buttonClass()}>
+                                <ExternalLink className="h-4 w-4" aria-hidden />
+                                {text.stock.openSite}
+                            </a>
+                            <Button
+                                onClick={async () => {
+                                    await navigator.clipboard.writeText(websiteCarUrl(id))
+                                    setCopied(true)
+                                }}
+                            >
+                                <Link2 className="h-4 w-4" aria-hidden />
+                                <span aria-live="polite">{copied ? text.stock.copied : text.stock.copyLink}</span>
+                            </Button>
                         </div>
                     )}
-
-                    <div className="bg-white dark:bg-slate-900 p-6 rounded-xl shadow-sm border border-gray-100 dark:border-slate-800">
-                        <div className="grid grid-cols-2 gap-y-4 gap-x-8">
-                            <div>
-                                <span className="block text-sm text-gray-500 dark:text-gray-400 mb-1">Buying Price</span>
-                                <span className="font-medium dark:text-white">
-                                    {car.buying_price_krw ? (car.buying_price_krw.toLocaleString() + ' KRW') : (car.purchase_price ? car.purchase_price.toLocaleString() + ' ' + car.currency : '-')}
-                                </span>
-                            </div>
-                        </div>
-                    </div>
-
-                    {car.notes && (
-                        <div className="bg-yellow-50 dark:bg-yellow-900/20 p-6 rounded-xl border border-yellow-100 dark:border-yellow-900/30">
-                            <h3 className="font-bold text-yellow-800 dark:text-yellow-400 mb-2">{t.common.notes}</h3>
-                            <p className="text-gray-700 dark:text-gray-300 whitespace-pre-wrap">{car.notes}</p>
-                        </div>
+                    {status !== 'available' && (
+                        <Panel>
+                            {data.lead && (
+                                <p className="mb-4 text-sm">
+                                    {text.stock.reservedFor}:{' '}
+                                    <Link className="font-medium underline" href={`/orders/details?id=${data.lead.id}`}>
+                                        {data.lead.customer_name}
+                                    </Link>
+                                </p>
+                            )}
+                            {data.sale ? (
+                                <>
+                                    <p className="mb-4 text-sm text-muted">{text.stock.hasSale}</p>
+                                    <ButtonLink href={`/sales/details?id=${data.sale.id}`}>{text.leads.openSale}</ButtonLink>
+                                </>
+                            ) : (
+                                <div className="flex flex-wrap gap-2">
+                                    {data.lead && isAdmin && (
+                                        <ButtonLink look="primary" href={`/sales/new?order_id=${data.lead.id}&car_id=${id}`}>
+                                            {text.leads.createSale}
+                                        </ButtonLink>
+                                    )}
+                                    {isAdmin && (
+                                        <ConfirmButton
+                                            look="plain"
+                                            label={text.stock.release}
+                                            question={text.stock.releaseConfirm}
+                                            onConfirm={async () => {
+                                                await releaseCar(id, car.assigned_to_order)
+                                                await reload()
+                                            }}
+                                        />
+                                    )}
+                                </div>
+                            )}
+                        </Panel>
+                    )}
+                    {canEdit(car) && !data.sale && (
+                        <ConfirmButton
+                            label={text.common.delete}
+                            question={text.stock.deleteConfirm}
+                            onConfirm={async () => {
+                                await deleteCar(id)
+                                router.push('/inventory')
+                            }}
+                        />
                     )}
                 </div>
             </div>
-        </div>
+            {dialog === 'share' && <ShareCarDialog car={car} onClose={() => setDialog(null)} />}
+            {dialog === 'reserve' && <ReserveCarDialog car={car} onClose={() => setDialog(null)} />}
+        </Page>
     )
 }
 
-export default function CarDetailsPage() {
-    return (
-        <Suspense fallback={<div>Loading...</div>}>
-            <CarDetailsContent />
-        </Suspense>
-    )
-}
+export default withQuery(CarDetails)

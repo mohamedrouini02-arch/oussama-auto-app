@@ -1,12 +1,12 @@
 'use client'
 
-import { Language, translations } from '@/lib/i18n/translations'
 import React, { createContext, useContext, useEffect, useState } from 'react'
+
+type Language = 'en' | 'ar'
 
 type LanguageContextType = {
     language: Language
     setLanguage: (lang: Language) => void
-    t: typeof translations['en'] | typeof translations['ar']
     dir: 'ltr' | 'rtl'
 }
 
@@ -31,7 +31,6 @@ export function LanguageProvider({ children }: { children: React.ReactNode }) {
     const value: LanguageContextType = {
         language,
         setLanguage,
-        t: translations[language],
         dir: language === 'ar' ? 'rtl' : 'ltr',
     }
 

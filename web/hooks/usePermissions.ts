@@ -1,7 +1,7 @@
 import { supabase } from '@/lib/supabase'
 import { useEffect, useState } from 'react'
 
-export type UserRole = 'admin' | 'staff' | null
+export type UserRole = 'admin' | 'manager' | 'staff' | 'pending' | null
 
 export function usePermissions() {
     const [role, setRole] = useState<UserRole>(null)
