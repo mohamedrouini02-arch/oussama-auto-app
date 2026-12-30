@@ -7,6 +7,7 @@ import { useAsyncData } from '@/hooks/useAsyncData'
 import { useText } from '@/hooks/useText'
 import { Sale } from '@/lib/sales'
 import { ensureShippingForm } from '@/lib/shipping-forms'
+import { carBuyer, stockStatus } from '@/lib/stock'
 import { createSale, fetchLead, fetchNextOrderNumber, fetchShipments, fetchStock } from '@/lib/workflow-api'
 import { useRouter } from 'next/navigation'
 
@@ -24,10 +25,11 @@ function NewSale({ query }: { query: URLSearchParams }) {
             fetchNextOrderNumber(),
         ])
         const car = stock.find(row => row.id === carId)
+        const buyer = car && carBuyer(car)
         const draft: Partial<Sale> = {
             order_number: orderNumber,
-            customer_name: lead?.customer_name,
-            customer_phone: lead?.customer_phone,
+            customer_name: lead?.customer_name ?? buyer?.name,
+            customer_phone: lead?.customer_phone ?? buyer?.phone,
             customer_email: lead?.customer_email,
             customer_address: lead?.customer_wilaya,
             car_brand: (car?.brand ?? lead?.car_brand)?.toUpperCase(),
@@ -49,6 +51,7 @@ function NewSale({ query }: { query: URLSearchParams }) {
         return {
             draft,
             shipments,
+            stage: car && stockStatus(car) === 'sold' ? ('bought' as const) : ('confirmed' as const),
             links: {
                 related_order_id: lead ? String(lead.id) : null,
                 related_order_number: lead?.reference_number ?? null,
@@ -66,9 +69,9 @@ function NewSale({ query }: { query: URLSearchParams }) {
                     sale={data.draft}
                     isNew
                     shipments={data.shipments}
-                    cancelHref={orderId ? `/orders/details?id=${orderId}` : '/sales'}
+                    cancelHref={orderId ? `/orders/details?id=${orderId}` : carId ? `/inventory/details?id=${carId}` : '/sales'}
                     onSave={async fields => {
-                        const sale = await createSale({ ...data.links, ...fields })
+                        const sale = await createSale({ ...data.links, ...fields }, data.stage)
                         // The sale is saved at this point; its shipping form can still be made from the sale file.
                         await ensureShippingForm(sale).catch(cause => console.error('Shipping form not created:', cause))
                         router.push(`/sales/details?id=${sale.id}`)

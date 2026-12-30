@@ -1,14 +1,15 @@
 'use client'
 
-import { Badge, buttonClass, Dialog, Empty, ErrorNote, Tabs, Textarea } from '@/components/ui'
+import { Badge, buttonClass, Dialog, Empty, ErrorNote, Input, Tabs, Textarea } from '@/components/ui'
 import { useAction, useAsyncData } from '@/hooks/useAsyncData'
 import { useText } from '@/hooks/useText'
 import { followUpDate, isSameModel, Lead, leadBudget, leadCar, leadGroup, StockCar } from '@/lib/leads'
 import { buildCarMessage, savedMessageLanguage, saveMessageLanguage } from '@/lib/messages'
-import { whatsappLink } from '@/lib/phone'
+import { whatsappChooserLink, whatsappLink } from '@/lib/phone'
 import { stockCarName } from '@/lib/stock'
 import { fetchLeads, logLeadOutcome } from '@/lib/workflow-api'
-import { MessageCircle } from 'lucide-react'
+import { clsx } from 'clsx'
+import { MessageCircle, Users } from 'lucide-react'
 import { useState } from 'react'
 
 const canReceive = (lead: Lead) =>
@@ -20,7 +21,9 @@ export default function ShareCarDialog({ car, onClose }: { car: StockCar; onClos
     const { data: leads, error: loadError } = useAsyncData(fetchLeads)
     const [language, setLanguage] = useState(savedMessageLanguage)
     const [message, setMessage] = useState(() => buildCarMessage(car, language))
+    const [phone, setPhone] = useState('')
     const [opened, setOpened] = useState<number[]>([])
+    const phoneLink = whatsappLink(phone, message)
 
     // sort() is stable, so each half keeps the newest leads first.
     const clients = (leads || []).filter(canReceive).sort((a, b) => Number(isSameModel(b, car)) - Number(isSameModel(a, car)))
@@ -47,7 +50,39 @@ export default function ShareCarDialog({ car, onClose }: { car: StockCar; onClos
                     ]}
                 />
                 <Textarea label={text.message.text} rows={7} dir={language === 'ar' ? 'rtl' : 'ltr'} value={message} onChange={event => setMessage(event.target.value)} />
-                <p className="text-sm text-muted">{text.stock.shareHint}</p>
+                <section className="space-y-3">
+                    <h3 className="font-semibold">{text.stock.shareAnyone}</h3>
+                    <div className="flex items-end gap-2">
+                        <Input
+                            className="min-w-0 flex-1"
+                            label={text.common.phone}
+                            type="tel"
+                            dir="ltr"
+                            autoComplete="off"
+                            placeholder="0550 12 34 56"
+                            value={phone}
+                            onChange={event => setPhone(event.target.value)}
+                        />
+                        <a
+                            href={phoneLink || undefined}
+                            aria-disabled={!phoneLink}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className={clsx(buttonClass('whatsapp'), !phoneLink && 'pointer-events-none opacity-50')}
+                        >
+                            <MessageCircle className="h-4 w-4" aria-hidden />
+                            {text.common.whatsapp}
+                        </a>
+                    </div>
+                    <a href={whatsappChooserLink(message)} target="_blank" rel="noopener noreferrer" className={clsx(buttonClass(), 'w-full')}>
+                        <Users className="h-4 w-4" aria-hidden />
+                        {text.stock.shareChoose}
+                    </a>
+                </section>
+                <div>
+                    <h3 className="font-semibold">{text.stock.shareLeads}</h3>
+                    <p className="mt-1 text-sm text-muted">{text.stock.shareHint}</p>
+                </div>
                 <ErrorNote>{error || loadError}</ErrorNote>
                 {leads && clients.length === 0 && <Empty>{text.stock.noClients}</Empty>}
                 <ul className="divide-y divide-line">
