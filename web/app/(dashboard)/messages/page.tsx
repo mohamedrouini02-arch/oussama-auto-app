@@ -3,6 +3,7 @@
 import { Badge, Button, buttonClass, Empty, ErrorNote, LoadState, Page, Panel, Tabs } from '@/components/ui'
 import { useAction, useAsyncData } from '@/hooks/useAsyncData'
 import { useText } from '@/hooks/useText'
+import { keepNumbers } from '@/lib/bidi'
 import { whatsappLink } from '@/lib/phone'
 import { ContactMessage, createLeadFromMessage, fetchContactMessages, setMessageRead } from '@/lib/workflow-api'
 import { useRouter } from 'next/navigation'
@@ -71,7 +72,7 @@ export default function MessagesPage() {
                                     </div>
                                 </div>
                                 <p dir="auto" className="mt-3 text-sm whitespace-pre-line">
-                                    {message.message}
+                                    {keepNumbers(message.message)}
                                 </p>
                                 <div className="mt-4 flex flex-wrap gap-2">
                                     {whatsapp && (

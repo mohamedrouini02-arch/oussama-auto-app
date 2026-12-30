@@ -6,6 +6,7 @@ import { withQuery } from '@/components/ui/with-query'
 import { useAction, useAsyncData } from '@/hooks/useAsyncData'
 import { usePermissions } from '@/hooks/usePermissions'
 import { useText } from '@/hooks/useText'
+import { keepNumbers } from '@/lib/bidi'
 import { whatsappLink } from '@/lib/phone'
 import {
     deleteShippingForm,
@@ -110,7 +111,7 @@ function ShippingFormDetails({ query }: { query: URLSearchParams }) {
                         </dl>
                         {form.notes && (
                             <p dir="auto" className="mt-4 rounded-md bg-raised p-3 text-sm whitespace-pre-line">
-                                {form.notes}
+                                {keepNumbers(form.notes)}
                             </p>
                         )}
                     </Panel>

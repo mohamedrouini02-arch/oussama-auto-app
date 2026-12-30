@@ -9,6 +9,7 @@ import { withQuery } from '@/components/ui/with-query'
 import { useAction, useAsyncData } from '@/hooks/useAsyncData'
 import { usePermissions } from '@/hooks/usePermissions'
 import { useText } from '@/hooks/useText'
+import { keepNumbers } from '@/lib/bidi'
 import { leadStatus } from '@/lib/leads'
 import { SALE_STAGES } from '@/lib/sales'
 import {
@@ -110,7 +111,7 @@ function LeadDetails({ query }: { query: URLSearchParams }) {
                                         </div>
                                         {activity.note && (
                                             <p dir="auto" className="mt-1 whitespace-pre-line text-muted">
-                                                {activity.note}
+                                                {keepNumbers(activity.note)}
                                             </p>
                                         )}
                                         {activity.next_follow_up_at && (

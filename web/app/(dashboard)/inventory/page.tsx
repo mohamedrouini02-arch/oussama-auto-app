@@ -18,7 +18,7 @@ import { useState } from 'react'
 const STATUSES: StockStatus[] = ['available', 'reserved', 'sold']
 
 export default function StockPage() {
-    const { text } = useText()
+    const { text, formatKm } = useText()
     const { data: stock, loading, error, reload } = useAsyncData(fetchStock)
     const [status, setStatus] = useState<StockStatus>('available')
     const [search, setSearch] = useState('')
@@ -85,7 +85,7 @@ export default function StockPage() {
                                                 {car.brand} {car.model}
                                             </bdi>
                                             <bdi className="block truncate text-xs text-muted">
-                                                {[car.year, car.mileage && `${car.mileage.toLocaleString('en-US')} km`, car.color].filter(Boolean).join(', ')}
+                                                {[car.year, car.mileage && formatKm(car.mileage), car.color].filter(Boolean).join(', ')}
                                             </bdi>
                                             <Money amount={car.selling_price || 0} className="wide mt-2 block text-base sm:text-lg" />
                                             {carBuyer(car) && (

@@ -740,7 +740,7 @@ const ar: UiText = {
         profit: 'الربح',
         profitUnknown: 'أدخل سعر الشراء لمعرفة الربح.',
         saveCost: 'حفظ التكلفة',
-        rates: (dzd, krw) => `1 USDT = ${dzd} دج = ${krw} وون`,
+        rates: (dzd, krw) => `1 USDT = ${dzd} DZD = ${krw} KRW`,
         noRates: 'حدد أسعار الصرف في الإعدادات أولا.',
         documents: 'الوثائق',
         passport: 'جواز السفر',
@@ -908,7 +908,7 @@ const ar: UiText = {
         category: 'النوع',
         description: 'الوصف',
         dinars: 'المبلغ المدفوع (دج)',
-        rate: 'سعر 1 USDT بالدينار',
+        rate: 'سعر USDT الواحد بالدينار',
         received: 'المبلغ المستلم USDT',
         deleteConfirm: 'هل تريد حذف هذا السجل نهائيا؟',
         categories: {

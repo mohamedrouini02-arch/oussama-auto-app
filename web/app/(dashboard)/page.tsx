@@ -8,6 +8,7 @@ import { Stage, StageColor } from '@/components/ui/Stage'
 import { useAsyncData } from '@/hooks/useAsyncData'
 import { usePermissions } from '@/hooks/usePermissions'
 import { useText } from '@/hooks/useText'
+import { keepNumbers } from '@/lib/bidi'
 import { daysSince, dueLeads, Lead, leadBudget, leadCar } from '@/lib/leads'
 import { carCut } from '@/lib/car-cut'
 import { isOpenSale, missingItems, remaining, Sale, saleCar, saleStage, Shipment } from '@/lib/sales'
@@ -165,7 +166,7 @@ function LeadsArea({ due }: { due: Lead[] }) {
                                         {lead.customer_name}
                                     </span>
                                     <bdi className="block truncate text-xs">
-                                        {[leadCar(lead), leadBudget(lead)].filter(Boolean).join(', ') || text.common.daysAgo(daysSince(lead.created_at))}
+                                        {keepNumbers([leadCar(lead), leadBudget(lead)].filter(Boolean).join(', ')) || text.common.daysAgo(daysSince(lead.created_at))}
                                     </bdi>
                                 </Link>
                             </li>

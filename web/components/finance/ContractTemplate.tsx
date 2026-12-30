@@ -124,7 +124,7 @@ export default function ContractTemplate({ data }: { data: PaperData }) {
                                 <p>تم الاتفاق على أن أتعاب مزود الخدمة مقابل تنفيذ المهام أعلاه هي:</p>
                                 <p className="font-bold my-1 text-base">خمسون ألف دينار جزائري (50,000 دج).</p>
                                 <p>وتُدفع على النحو التالي:</p>
-                                <p className="pr-3 font-semibold">• 50.000 دج (100%) عند توقيع العقد</p>
+                                <p className="pr-3 font-semibold">• 50.000 دج (<bdi dir="ltr">100%</bdi>) عند توقيع العقد</p>
                             </div>
                         </div>
 

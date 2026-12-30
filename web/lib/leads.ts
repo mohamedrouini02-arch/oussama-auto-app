@@ -1,3 +1,4 @@
+import { keepNumbers } from '@/lib/bidi'
 import { Database } from '@/lib/database.types'
 
 export type Lead = Database['public']['Tables']['orders']['Row']
@@ -63,10 +64,11 @@ export function daysSince(date: string | null, now = new Date()) {
     return Math.max(0, Math.floor((now.getTime() - new Date(date).getTime()) / 86_400_000))
 }
 
+/** Website budgets are saved as "3,000,000 - 4,000,000 دج". */
 export function leadBudget(lead: Pick<Lead, 'car_budget' | 'car_custom_budget'>) {
     const custom = lead.car_custom_budget?.trim()
-    if (custom) return /\d$/.test(custom) ? `${custom} DZD` : custom
-    return lead.car_budget?.trim() || ''
+    if (custom) return /\d$/.test(custom) ? `${custom} DZD` : keepNumbers(custom)
+    return keepNumbers((lead.car_budget?.trim() || '').replace(/(\d) - (\d)/g, '$1-$2'))
 }
 
 export const leadCar = (lead: Pick<Lead, 'car_brand' | 'car_model'>) =>
