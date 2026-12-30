@@ -4,7 +4,7 @@ import { sourceName } from '@/components/leads/lead-text'
 import OutcomeForm, { ContactOutcome } from '@/components/leads/OutcomeForm'
 import MessageComposer from '@/components/MessageComposer'
 import { Badge, Button, buttonClass, Empty, Fact, Money, Panel } from '@/components/ui'
-import { CarThumb, GroundShadow } from '@/components/ui/CarCut'
+import { CarThumb } from '@/components/ui/CarCut'
 import { Stage } from '@/components/ui/Stage'
 import { useText } from '@/hooks/useText'
 import { carCut } from '@/lib/car-cut'
@@ -63,7 +63,6 @@ export default function LeadWorkspace({ lead, leads, stock, onSaved }: LeadWorks
                         </div>
                         {picture && (
                             <div className="relative -me-10 -mb-2 w-[58%] max-w-sm shrink-0 animate-drive sm:-mt-24">
-                                <GroundShadow />
                                 <img src={picture} alt="" className="relative w-full" />
                             </div>
                         )}

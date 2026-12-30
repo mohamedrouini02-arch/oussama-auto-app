@@ -2,7 +2,6 @@
 
 import LanguageToggle from '@/components/LanguageToggle'
 import { Button, ErrorNote, Input } from '@/components/ui'
-import { GroundShadow } from '@/components/ui/CarCut'
 import { useText } from '@/hooks/useText'
 import { supabase } from '@/lib/supabase'
 import Image from 'next/image'
@@ -41,7 +40,6 @@ export default function LoginPage() {
                         ARKANA
                     </p>
                     <div className="relative mx-auto -mt-[5%] w-[80%] animate-drive">
-                        <GroundShadow />
                         <img src="/cars/renault-arkana.webp" alt="" className="relative w-full" />
                     </div>
                 </div>
