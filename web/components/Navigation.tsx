@@ -117,8 +117,8 @@ export default function Navigation({ hasAccess, isAdmin, counts }: NavigationPro
     return (
         <>
             <aside className="fixed inset-y-3 start-3 z-30 hidden w-60 flex-col overflow-y-auto rounded-lg bg-menu px-3 pb-3 lg:flex print:hidden">
-                <Link href="/" className="mb-1 block h-20 shrink-0 overflow-hidden" aria-label="Oussama Auto">
-                    <Image src="/logo-wide.png" alt="Oussama Auto" width={300} height={100} className="mx-auto h-full w-auto object-contain" unoptimized priority />
+                <Link href="/" className="block shrink-0 px-4 pb-5 pt-5" aria-label="Oussama Auto">
+                    <Image src="/logo.svg" alt="Oussama Auto" width={812} height={218} className="h-auto w-36" unoptimized priority />
                 </Link>
                 <nav ref={side} className="relative flex flex-1 flex-col">
                     {highlight && (

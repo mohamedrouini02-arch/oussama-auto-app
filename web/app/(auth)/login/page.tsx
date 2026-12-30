@@ -33,8 +33,8 @@ export default function LoginPage() {
     return (
         <div className="on-surface grid min-h-dvh bg-surface p-3 lg:grid-cols-[1.2fr_1fr]">
             <div className="flex flex-col justify-between overflow-hidden rounded-lg bg-brand text-night max-lg:pb-4">
-                <span className="self-start rounded-ee-lg bg-night px-4">
-                    <Image src="/logo-wide.png" alt="Oussama Auto" width={300} height={100} className="h-16 w-auto object-contain lg:h-24" unoptimized priority />
+                <span className="self-start rounded-ee-lg bg-night p-4 lg:p-6">
+                    <Image src="/logo-animated.svg" alt="Oussama Auto" width={812} height={218} className="h-auto w-36 lg:w-56" unoptimized priority />
                 </span>
                 <div className="relative px-4 pt-4 lg:pb-16" aria-hidden>
                     <p dir="ltr" className="wide text-center text-[14.5vw] leading-[0.85] lg:text-[9vw]">
