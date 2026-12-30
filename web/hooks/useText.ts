@@ -10,5 +10,7 @@ export function useText() {
     const formatDate = (value: string | Date | null | undefined, options?: Intl.DateTimeFormatOptions) =>
         value ? new Date(value).toLocaleDateString(locale, options ?? { day: 'numeric', month: 'short', year: 'numeric' }) : ''
 
-    return { text, language, dir, formatDate }
+    const formatKm = (value: number) => `${value.toLocaleString('en-US')} ${language === 'ar' ? 'كم' : 'km'}`
+
+    return { text, language, dir, formatDate, formatKm }
 }

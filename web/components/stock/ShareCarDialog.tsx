@@ -3,6 +3,7 @@
 import { Badge, buttonClass, Dialog, Empty, ErrorNote, Tabs, Textarea } from '@/components/ui'
 import { useAction, useAsyncData } from '@/hooks/useAsyncData'
 import { useText } from '@/hooks/useText'
+import { keepNumbers } from '@/lib/bidi'
 import { followUpDate, isSameModel, Lead, leadBudget, leadCar, leadGroup, StockCar } from '@/lib/leads'
 import { buildCarMessage, savedMessageLanguage, saveMessageLanguage } from '@/lib/messages'
 import { whatsappLink } from '@/lib/phone'
@@ -58,7 +59,7 @@ export default function ShareCarDialog({ car, onClose }: { car: StockCar; onClos
                                     {lead.customer_name}
                                 </span>
                                 <span className="block truncate text-xs text-muted">
-                                    {[leadCar(lead), leadBudget(lead)].filter(Boolean).join(', ')}
+                                    {keepNumbers([leadCar(lead), leadBudget(lead)].filter(Boolean).join(', '))}
                                 </span>
                             </span>
                             {opened.includes(lead.id) && <Badge tone="ok">{text.stock.sent}</Badge>}

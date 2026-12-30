@@ -39,7 +39,7 @@ function suggestedMessage(sale: Sale): MessageKind {
 }
 
 function SaleDetails({ query }: { query: URLSearchParams }) {
-    const { text, formatDate } = useText()
+    const { text, formatDate, formatKm } = useText()
     const router = useRouter()
     const stageChange = useAction()
     const [message, setMessage] = useState<MessageKind | null>(null)
@@ -136,7 +136,7 @@ function SaleDetails({ query }: { query: URLSearchParams }) {
                                 <Fact label={text.stock.vin}>{sale.car_vin}</Fact>
                                 <Fact label={text.sales.trim}>{sale.car_trim}</Fact>
                                 <Fact label={text.sales.color}>{sale.car_color}</Fact>
-                                <Fact label={text.sales.mileage}>{sale.car_milage && `${sale.car_milage.toLocaleString('en-US')} km`}</Fact>
+                                <Fact label={text.sales.mileage}>{sale.car_milage && formatKm(sale.car_milage)}</Fact>
                                 <Fact label={text.sales.shipment}>
                                     {sale.batch_name && (
                                         <Link className="underline" href="/shipments">

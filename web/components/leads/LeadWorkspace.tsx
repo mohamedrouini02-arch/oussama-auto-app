@@ -7,6 +7,7 @@ import { Badge, Button, buttonClass, Empty, Fact, Money, Panel } from '@/compone
 import { CarThumb, GroundShadow } from '@/components/ui/CarCut'
 import { Stage } from '@/components/ui/Stage'
 import { useText } from '@/hooks/useText'
+import { keepNumbers } from '@/lib/bidi'
 import { carCut } from '@/lib/car-cut'
 import { isAvailable, isSameModel, Lead, leadBudget, leadCar, LeadOutcome, StockCar } from '@/lib/leads'
 import { buildCarMessage, LEAD_MESSAGES, savedMessageLanguage } from '@/lib/messages'
@@ -24,7 +25,7 @@ interface LeadWorkspaceProps {
 
 /** Everything needed while talking to one client: who, what they want, what we have, what happened. */
 export default function LeadWorkspace({ lead, leads, stock, onSaved }: LeadWorkspaceProps) {
-    const { text, formatDate } = useText()
+    const { text, formatDate, formatKm } = useText()
     const [composing, setComposing] = useState(false)
     const [outcome, setOutcome] = useState<ContactOutcome | null>(null)
 
@@ -81,8 +82,8 @@ export default function LeadWorkspace({ lead, leads, stock, onSaved }: LeadWorks
                     </Fact>
                 </dl>
                 {lead.notes && (
-                    <p dir="auto" className="mt-4 rounded-md bg-raised p-3 text-sm whitespace-pre-line">
-                        {lead.notes}
+                    <p dir="auto" className="mt-4 rounded-md bg-raised p-3 text-sm break-words whitespace-pre-line">
+                        {keepNumbers(lead.notes)}
                     </p>
                 )}
                 {otherRequests.length > 0 && (
@@ -117,7 +118,7 @@ export default function LeadWorkspace({ lead, leads, stock, onSaved }: LeadWorks
                                             {car.brand} {car.model} {car.year}
                                         </span>
                                         <span className="text-xs text-muted">
-                                            {[car.color, car.mileage && `${car.mileage.toLocaleString('en-US')} km`].filter(Boolean).join(', ')}
+                                            {keepNumbers([car.color, car.mileage && formatKm(car.mileage)].filter(Boolean).join(', '))}
                                         </span>
                                     </Link>
                                     <Money amount={car.selling_price || 0} className="text-sm font-medium" />

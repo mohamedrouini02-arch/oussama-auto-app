@@ -9,6 +9,7 @@ import { withQuery } from '@/components/ui/with-query'
 import { useAsyncData } from '@/hooks/useAsyncData'
 import { usePermissions } from '@/hooks/usePermissions'
 import { useText } from '@/hooks/useText'
+import { keepNumbers } from '@/lib/bidi'
 import { stockCarName, stockStatus, thirdBirthday } from '@/lib/stock'
 import { websiteCarUrl } from '@/lib/website'
 import { deleteCar, fetchCar, fetchLead, fetchOpenSaleForCar, releaseCar } from '@/lib/workflow-api'
@@ -107,7 +108,7 @@ function CarDetails({ query }: { query: URLSearchParams }) {
                         </dl>
                         {car.notes && (
                             <p dir="auto" className="mt-5 rounded-md bg-raised p-3 text-sm whitespace-pre-line">
-                                {car.notes}
+                                {keepNumbers(car.notes)}
                             </p>
                         )}
                     </Panel>
