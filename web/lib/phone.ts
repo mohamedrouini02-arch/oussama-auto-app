@@ -14,6 +14,9 @@ export function whatsappLink(phone: string | null | undefined, text = ''): strin
     return `https://wa.me/${number}${text ? `?text=${encodeURIComponent(text)}` : ''}`
 }
 
+/** Opens WhatsApp's own list of contacts and groups to choose from. */
+export const whatsappChooserLink = (text: string) => `https://wa.me/?text=${encodeURIComponent(text)}`
+
 /** Same client written as 0550..., 550... or +213550... */
 export const isSamePhone = (a: string | null | undefined, b: string | null | undefined) => {
     const first = whatsappNumber(a)

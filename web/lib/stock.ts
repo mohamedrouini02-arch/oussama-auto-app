@@ -7,6 +7,28 @@ export function stockStatus(car: Pick<StockCar, 'status'>): StockStatus {
     return status === 'sold' || status === 'reserved' ? status : 'available'
 }
 
+/** A client who is not in the leads list. */
+export interface Buyer {
+    name: string
+    phone: string
+}
+
+const BUYER_SEPARATOR = ' · '
+
+/** Name and phone share the car's one text column for its buyer. */
+export function buyerText({ name, phone }: Buyer) {
+    if (phone.trim()) return `${name.trim()}${BUYER_SEPARATOR}${phone.trim()}`
+    return name.trim() || null
+}
+
+/** An available car can still carry the buyer of a cancelled sale, which no longer counts. */
+export function carBuyer(car: Pick<StockCar, 'status' | 'assigned_to_buyer'>): Buyer | null {
+    if (!car.assigned_to_buyer || stockStatus(car) === 'available') return null
+    const end = car.assigned_to_buyer.lastIndexOf(BUYER_SEPARATOR)
+    if (end === -1) return { name: car.assigned_to_buyer, phone: '' }
+    return { name: car.assigned_to_buyer.slice(0, end), phone: car.assigned_to_buyer.slice(end + BUYER_SEPARATOR.length) }
+}
+
 export const stockCarName = (car: Pick<StockCar, 'brand' | 'model' | 'year'>) => `${car.brand} ${car.model} ${car.year}`
 
 /** A car must clear Algerian customs before its third birthday. */

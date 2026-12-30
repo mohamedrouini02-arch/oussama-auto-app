@@ -1,6 +1,6 @@
 'use client'
 
-import ReserveCarDialog from '@/components/stock/ReserveCarDialog'
+import AssignCarDialog from '@/components/stock/AssignCarDialog'
 import ShareCarDialog from '@/components/stock/ShareCarDialog'
 import CarPhoto from '@/components/stock/CarPhoto'
 import { Badge, Button, buttonClass, ButtonLink, Fact, LoadState, Money, Page, Panel } from '@/components/ui'
@@ -10,10 +10,11 @@ import { useAsyncData } from '@/hooks/useAsyncData'
 import { usePermissions } from '@/hooks/usePermissions'
 import { useText } from '@/hooks/useText'
 import { keepNumbers } from '@/lib/bidi'
-import { stockCarName, stockStatus, thirdBirthday } from '@/lib/stock'
+import { whatsappLink } from '@/lib/phone'
+import { carBuyer, stockCarName, stockStatus, thirdBirthday } from '@/lib/stock'
 import { websiteCarUrl } from '@/lib/website'
-import { deleteCar, fetchCar, fetchLead, fetchOpenSaleForCar, releaseCar } from '@/lib/workflow-api'
-import { ExternalLink, Link2, MessageCircle } from 'lucide-react'
+import { deleteCar, fetchCar, fetchLead, fetchOpenSaleForCar, markReservedCarSold, releaseCar } from '@/lib/workflow-api'
+import { ExternalLink, Link2, MessageCircle, Phone } from 'lucide-react'
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 import { useState } from 'react'
@@ -22,7 +23,7 @@ function CarDetails({ query }: { query: URLSearchParams }) {
     const { text, formatDate } = useText()
     const router = useRouter()
     const { canEdit, isAdmin } = usePermissions()
-    const [dialog, setDialog] = useState<'share' | 'reserve' | null>(null)
+    const [dialog, setDialog] = useState<'share' | 'reserved' | 'sold' | null>(null)
     const [copied, setCopied] = useState(false)
     const id = query.get('id') || ''
     const { data, loading, error, reload } = useAsyncData(async () => {
@@ -42,6 +43,8 @@ function CarDetails({ query }: { query: URLSearchParams }) {
 
     const status = stockStatus(car)
     const birthday = car.first_registration ? thirdBirthday(car.first_registration) : null
+    const buyer = carBuyer(car)
+    const buyerChat = whatsappLink(buyer?.phone)
     const otherPhotos = car.photos_urls?.slice(1) || []
 
     return (
@@ -51,10 +54,26 @@ function CarDetails({ query }: { query: URLSearchParams }) {
             back={{ href: '/inventory', label: text.stock.title }}
             actions={
                 <>
-                    {status === 'available' && isAdmin && (
-                        <Button look="primary" onClick={() => setDialog('reserve')}>
-                            {text.stock.reserve}
-                        </Button>
+                    {status === 'available' && canEdit(car) && (
+                        <>
+                            <Button look="primary" onClick={() => setDialog('sold')}>
+                                {text.stock.markSold}
+                            </Button>
+                            <Button look="ink" onClick={() => setDialog('reserved')}>
+                                {text.stock.reserve}
+                            </Button>
+                        </>
+                    )}
+                    {status === 'reserved' && canEdit(car) && (
+                        <ConfirmButton
+                            look="primary"
+                            label={text.stock.markSold}
+                            question={text.stock.soldConfirm}
+                            onConfirm={async () => {
+                                await markReservedCarSold(id, data.sale?.id ?? null)
+                                await reload()
+                            }}
+                        />
                     )}
                     {status === 'available' && (
                         <Button look="whatsapp" onClick={() => setDialog('share')}>
@@ -131,13 +150,32 @@ function CarDetails({ query }: { query: URLSearchParams }) {
                     )}
                     {status !== 'available' && (
                         <Panel>
-                            {data.lead && (
-                                <p className="mb-4 text-sm">
-                                    {text.stock.reservedFor}:{' '}
-                                    <Link className="font-medium underline" href={`/orders/details?id=${data.lead.id}`}>
-                                        {data.lead.customer_name}
-                                    </Link>
-                                </p>
+                            {(data.lead || buyer || data.sale) && (
+                                <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
+                                    <p className="text-sm">
+                                        {status === 'sold' ? text.stock.soldTo : text.stock.reservedFor}:{' '}
+                                        {data.lead ? (
+                                            <Link className="font-medium underline" href={`/orders/details?id=${data.lead.id}`}>
+                                                {data.lead.customer_name}
+                                            </Link>
+                                        ) : (
+                                            <bdi className="font-medium">{buyer?.name || buyer?.phone || data.sale?.customer_name}</bdi>
+                                        )}
+                                    </p>
+                                    {!data.lead && buyer?.phone && (
+                                        <span className="flex gap-2">
+                                            <a href={`tel:${buyer.phone}`} className={buttonClass('plain', true)}>
+                                                <Phone className="h-4 w-4" aria-hidden />
+                                                <bdi>{buyer.phone}</bdi>
+                                            </a>
+                                            {buyerChat && (
+                                                <a href={buyerChat} target="_blank" rel="noopener noreferrer" aria-label={text.common.whatsapp} className={buttonClass('whatsapp', true)}>
+                                                    <MessageCircle className="h-4 w-4" aria-hidden />
+                                                </a>
+                                            )}
+                                        </span>
+                                    )}
+                                </div>
                             )}
                             {data.sale ? (
                                 <>
@@ -146,8 +184,8 @@ function CarDetails({ query }: { query: URLSearchParams }) {
                                 </>
                             ) : (
                                 <div className="flex flex-wrap gap-2">
-                                    {data.lead && isAdmin && (
-                                        <ButtonLink look="primary" href={`/sales/new?order_id=${data.lead.id}&car_id=${id}`}>
+                                    {isAdmin && (
+                                        <ButtonLink look="primary" href={`/sales/new?${data.lead ? `order_id=${data.lead.id}&` : ''}car_id=${id}`}>
                                             {text.leads.createSale}
                                         </ButtonLink>
                                     )}
@@ -179,7 +217,9 @@ function CarDetails({ query }: { query: URLSearchParams }) {
                 </div>
             </div>
             {dialog === 'share' && <ShareCarDialog car={car} onClose={() => setDialog(null)} />}
-            {dialog === 'reserve' && <ReserveCarDialog car={car} onClose={() => setDialog(null)} />}
+            {(dialog === 'reserved' || dialog === 'sold') && (
+                <AssignCarDialog car={car} status={dialog} onClose={() => setDialog(null)} onSaved={reload} />
+            )}
         </Page>
     )
 }

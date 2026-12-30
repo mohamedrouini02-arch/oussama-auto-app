@@ -1,4 +1,4 @@
-/** Cut-out pictures in public/cars, with the names each model is sold under. */
+/** Cut-out pictures in public/cars, with the names each model is sold under. The shadow on the ground is part of each picture. */
 const CUTS: [file: string, names: RegExp][] = [
     ['renault-arkana', /arkana|xm3/i],
     ['chevrolet-spark', /spark/i],

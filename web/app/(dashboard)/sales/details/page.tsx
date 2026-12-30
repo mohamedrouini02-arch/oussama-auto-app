@@ -4,7 +4,6 @@ import MessageComposer from '@/components/MessageComposer'
 import CostPanel from '@/components/sales/CostPanel'
 import PaymentsPanel from '@/components/sales/PaymentsPanel'
 import { Badge, Button, buttonClass, ButtonLink, ErrorNote, Fact, LoadState, Page, Panel } from '@/components/ui'
-import { GroundShadow } from '@/components/ui/CarCut'
 import { Stage, STAGE_COLOR } from '@/components/ui/Stage'
 import { carCut } from '@/lib/car-cut'
 import ConfirmButton from '@/components/ui/ConfirmButton'
@@ -221,7 +220,6 @@ function CarOnStage({ sale, cancelled }: { sale: Sale; cancelled: boolean }) {
             </h1>
             {picture && (
                 <div className="relative mx-auto -mt-[6cqw] w-[78%] max-w-2xl animate-drive">
-                    <GroundShadow />
                     <img src={picture} alt="" className="relative mx-auto max-h-80 object-contain" />
                 </div>
             )}

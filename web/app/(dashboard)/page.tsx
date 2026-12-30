@@ -2,7 +2,7 @@
 
 import CurrencyConverter from '@/components/CurrencyConverter'
 import { ButtonLink, formatNumber, LoadState, Money, Page } from '@/components/ui'
-import { CarThumb, GroundShadow } from '@/components/ui/CarCut'
+import { CarThumb } from '@/components/ui/CarCut'
 import { SeaMap, voyageProgress } from '@/components/ui/SeaMap'
 import { Stage, StageColor } from '@/components/ui/Stage'
 import { useAsyncData } from '@/hooks/useAsyncData'
@@ -150,7 +150,6 @@ function LeadsArea({ due }: { due: Lead[] }) {
                 <p className="wide text-[8.5rem] leading-[0.9] sm:text-[11rem]">{due.length}</p>
                 {picture && (
                     <div className="absolute -end-8 bottom-0 w-[68%] animate-drive sm:w-[74%]">
-                        <GroundShadow />
                         <img src={picture} alt="" className="relative w-full" />
                     </div>
                 )}
