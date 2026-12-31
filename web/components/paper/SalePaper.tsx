@@ -29,7 +29,7 @@ async function loadPaper(saleId: string) {
 export default function SalePaper({ saleId, kind, children }: SalePaperProps) {
     const { text } = useText()
     const { data, loading, error, reload } = useAsyncData(() => loadPaper(saleId), [saleId])
-    const file = { href: `/sales/details?id=${saleId}`, label: text.nav.sales }
+    const file = `/sales/details?id=${saleId}`
 
     if (!data) {
         return (

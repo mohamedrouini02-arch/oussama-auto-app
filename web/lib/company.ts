@@ -2,7 +2,7 @@
 export const COMPANY = {
     email: 'info@oussamaauto.com',
     phoneKorea: '+82 1068737079',
-    phonesAlgeria: ['0782769427', '0557060478'],
+    phonesAlgeria: ['0782769427', '0792633275'],
     officeMap: 'https://maps.app.goo.gl/GiNXwTdqgbikJNz59',
 } as const
 

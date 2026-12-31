@@ -1,7 +1,7 @@
 'use client'
 
 import CarMediaFields from '@/components/stock/CarMediaFields'
-import { Button, ButtonLink, ErrorNote, Input, Money, Panel, Select, SuggestInput, Textarea } from '@/components/ui'
+import { BackLink, Button, buttonClass, ErrorNote, Input, Money, Panel, Select, SuggestInput, Textarea } from '@/components/ui'
 import { useAction } from '@/hooks/useAsyncData'
 import { useText } from '@/hooks/useText'
 import { CAR_MODELS, ENERGIES, GEARBOXES, modelsOf } from '@/lib/car-options'
@@ -127,7 +127,9 @@ export default function CarForm({ car, onSave, cancelHref }: CarFormProps) {
             )}
             <ErrorNote>{error}</ErrorNote>
             <div className="flex justify-end gap-2">
-                <ButtonLink href={cancelHref}>{text.common.cancel}</ButtonLink>
+                <BackLink parent={cancelHref} className={buttonClass()}>
+                    {text.common.cancel}
+                </BackLink>
                 <Button type="submit" look="primary" disabled={busy}>
                     {busy ? text.common.saving : checks.length > 0 ? text.stock.checks.save : text.common.save}
                 </Button>

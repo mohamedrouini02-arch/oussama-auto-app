@@ -2,10 +2,11 @@ import { SaleStage } from '@/lib/sales'
 import { clsx } from 'clsx'
 import { ReactNode } from 'react'
 
-export type StageColor = 'brand' | 'sun' | 'ice' | 'sea' | 'surface'
+export type StageColor = 'brand' | 'dawn' | 'sun' | 'ice' | 'sea' | 'surface'
 
 const COLORS: Record<StageColor, string> = {
     brand: 'bg-brand text-night',
+    dawn: 'bg-dawn text-night',
     sun: 'bg-sun text-night',
     ice: 'bg-ice text-night',
     sea: 'bg-sea text-white',
@@ -15,7 +16,8 @@ const COLORS: Record<StageColor, string> = {
 /** One colour for each part of the trip, the same on every screen. */
 export const STAGE_COLOR: Record<SaleStage | 'preparing', StageColor> = {
     preparing: 'ice',
-    confirmed: 'sun',
+    confirmed: 'dawn',
+    reserved: 'sun',
     bought: 'ice',
     shipped: 'sea',
     customs: 'sea',

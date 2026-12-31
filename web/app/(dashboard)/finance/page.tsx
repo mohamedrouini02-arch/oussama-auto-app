@@ -5,6 +5,7 @@ import { Button, Empty, FilterSelect, LoadState, Money, Page, Panel, Tabs } from
 import { Stage, StageColor } from '@/components/ui/Stage'
 import ConfirmButton from '@/components/ui/ConfirmButton'
 import { useAsyncData } from '@/hooks/useAsyncData'
+import { useKept } from '@/hooks/usePlace'
 import { useText } from '@/hooks/useText'
 import { monthKey, summarize } from '@/lib/money'
 import { Sale } from '@/lib/sales'
@@ -21,8 +22,8 @@ export default function MoneyPage() {
         const [sales, others] = await Promise.all([fetchSales(), fetchOtherTransactions()])
         return { sales, others }
     })
-    const [view, setView] = useState<View>('overview')
-    const [month, setMonth] = useState('')
+    const [view, setView] = useKept<View>('money.view', 'overview')
+    const [month, setMonth] = useKept('money.month', '')
     const [dialog, setDialog] = useState<{ kind: 'expense' | 'exchange'; record?: Sale } | null>(null)
 
     const inMonth = (row: Sale) => !month || monthKey(row.transaction_date) === month

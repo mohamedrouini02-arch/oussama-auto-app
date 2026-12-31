@@ -2,16 +2,16 @@
 
 import { Badge, Button, ButtonLink, Empty, ErrorNote, FilterSelect, LoadState, Money, Panel, SearchBox } from '@/components/ui'
 import { useAction, useAsyncData } from '@/hooks/useAsyncData'
+import { useKept } from '@/hooks/usePlace'
 import { useText } from '@/hooks/useText'
 import { fetchModels, ORIGINS, saveModel, websiteImageUrl, WebsiteModel } from '@/lib/website-content'
-import { useState } from 'react'
 
 export default function ModelList() {
     const { text, language } = useText()
     const { busy, error: saveError, run } = useAction()
     const { data: models, loading, error, reload } = useAsyncData(fetchModels)
-    const [search, setSearch] = useState('')
-    const [origin, setOrigin] = useState('')
+    const [search, setSearch] = useKept('website.search', '')
+    const [origin, setOrigin] = useKept('website.origin', '')
 
     if (!models) return <LoadState loading={loading} error={error} onRetry={reload} />
 

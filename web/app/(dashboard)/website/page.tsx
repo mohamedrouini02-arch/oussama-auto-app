@@ -3,14 +3,14 @@
 import { buttonClass, ButtonLink, Page, Tabs } from '@/components/ui'
 import ModelList from '@/components/website/ModelList'
 import TextsEditor from '@/components/website/TextsEditor'
+import { useKept } from '@/hooks/usePlace'
 import { useText } from '@/hooks/useText'
 import { WEBSITE_URL } from '@/lib/website'
 import { Plus } from 'lucide-react'
-import { useState } from 'react'
 
 export default function WebsitePage() {
     const { text } = useText()
-    const [view, setView] = useState<'models' | 'texts'>('models')
+    const [view, setView] = useKept<'models' | 'texts'>('website.view', 'models')
 
     return (
         <Page

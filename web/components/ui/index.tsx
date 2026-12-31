@@ -1,5 +1,6 @@
 'use client'
 
+import { useBack } from '@/hooks/usePlace'
 import { useText } from '@/hooks/useText'
 import { clsx } from 'clsx'
 import { ArrowLeft, Search, X } from 'lucide-react'
@@ -40,38 +41,63 @@ export const ButtonLink = ({ look, small, className, ...props }: ComponentProps<
     <Link className={clsx(buttonClass(look, small), className)} {...props} />
 )
 
+interface BackLinkProps extends Omit<ComponentProps<typeof Link>, 'href'> {
+    /** Where to go when this page was opened directly. */
+    parent: string
+}
+
+/** Returns to the page the user came from. */
+export function BackLink({ parent, ...props }: BackLinkProps) {
+    const goBack = useBack()
+    return (
+        <Link
+            href={parent}
+            onClick={event => {
+                if (event.metaKey || event.ctrlKey || event.shiftKey) return
+                event.preventDefault()
+                goBack(parent)
+            }}
+            {...props}
+        />
+    )
+}
+
 // Layout ------------------------------------------------------------
 
 interface PageProps {
     /** Left out where the page opens with its own headline. */
     title?: ReactNode
     subtitle?: ReactNode
-    back?: { href: string; label: string }
+    /** Shows Back. The value is where it goes when this page was opened directly. */
+    back?: string
     actions?: ReactNode
     children: ReactNode
     narrow?: boolean
 }
 
-export const Page = ({ title, subtitle, back, actions, children, narrow }: PageProps) => (
-    <div className={clsx('mx-auto w-full px-4 pt-6 pb-32 sm:px-6 lg:px-8 lg:pt-9 lg:pb-12', narrow ? 'max-w-3xl' : 'max-w-7xl')}>
-        {back && (
-            <Link href={back.href} className="mb-3 inline-flex items-center gap-1.5 text-sm text-muted hover:text-ink">
-                <ArrowLeft className="h-4 w-4 rtl:rotate-180" aria-hidden />
-                {back.label}
-            </Link>
-        )}
-        {title && (
-            <div className="mb-6 flex flex-wrap items-end justify-between gap-x-6 gap-y-4">
-                <div className="min-w-0">
-                    <h1 className="text-3xl font-bold tracking-tight sm:text-[2.75rem] sm:leading-[1.1]">{title}</h1>
-                    {subtitle && <div className="mt-1.5 text-sm text-muted">{subtitle}</div>}
+export function Page({ title, subtitle, back, actions, children, narrow }: PageProps) {
+    const { text } = useText()
+    return (
+        <div className={clsx('mx-auto w-full px-4 pt-6 pb-32 sm:px-6 lg:px-8 lg:pt-9 lg:pb-12', narrow ? 'max-w-3xl' : 'max-w-7xl')}>
+            {back && (
+                <BackLink parent={back} className="-mt-2 mb-1 inline-flex min-h-11 items-center gap-1.5 text-sm text-muted hover:text-ink">
+                    <ArrowLeft className="h-4 w-4 rtl:rotate-180" aria-hidden />
+                    {text.common.back}
+                </BackLink>
+            )}
+            {title && (
+                <div className="mb-6 flex flex-wrap items-end justify-between gap-x-6 gap-y-4">
+                    <div className="min-w-0">
+                        <h1 className="text-3xl font-bold tracking-tight sm:text-[2.75rem] sm:leading-[1.1]">{title}</h1>
+                        {subtitle && <div className="mt-1.5 text-sm text-muted">{subtitle}</div>}
+                    </div>
+                    {actions && <div className="scrollbar-hide -mx-4 flex gap-2 overflow-x-auto px-4 sm:mx-0 sm:flex-wrap sm:px-0">{actions}</div>}
                 </div>
-                {actions && <div className="scrollbar-hide -mx-4 flex gap-2 overflow-x-auto px-4 sm:mx-0 sm:flex-wrap sm:px-0">{actions}</div>}
-            </div>
-        )}
-        {children}
-    </div>
-)
+            )}
+            {children}
+        </div>
+    )
+}
 
 interface PanelProps {
     title?: ReactNode

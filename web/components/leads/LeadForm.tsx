@@ -1,6 +1,6 @@
 'use client'
 
-import { Button, ButtonLink, ErrorNote, Input, Panel, Select, SuggestInput, Textarea } from '@/components/ui'
+import { BackLink, Button, buttonClass, ErrorNote, Input, Panel, Select, SuggestInput, Textarea } from '@/components/ui'
 import { useAction } from '@/hooks/useAsyncData'
 import { useText } from '@/hooks/useText'
 import { CAR_MODELS, modelsOf, WILAYAS } from '@/lib/car-options'
@@ -78,7 +78,9 @@ export default function LeadForm({ lead, onSave, cancelHref }: LeadFormProps) {
             </Panel>
             <ErrorNote>{error}</ErrorNote>
             <div className="flex justify-end gap-2">
-                <ButtonLink href={cancelHref}>{text.common.cancel}</ButtonLink>
+                <BackLink parent={cancelHref} className={buttonClass()}>
+                    {text.common.cancel}
+                </BackLink>
                 <Button type="submit" look="primary" disabled={busy}>
                     {busy ? text.common.saving : text.common.save}
                 </Button>

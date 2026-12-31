@@ -2,19 +2,19 @@
 
 import { Badge, Button, buttonClass, Empty, ErrorNote, LoadState, Page, Panel, Tabs } from '@/components/ui'
 import { useAction, useAsyncData } from '@/hooks/useAsyncData'
+import { useKept } from '@/hooks/usePlace'
 import { useText } from '@/hooks/useText'
 import { keepNumbers } from '@/lib/bidi'
 import { whatsappLink } from '@/lib/phone'
 import { ContactMessage, createLeadFromMessage, fetchContactMessages, setMessageRead } from '@/lib/workflow-api'
 import { useRouter } from 'next/navigation'
-import { useState } from 'react'
 
 export default function MessagesPage() {
     const { text, formatDate } = useText()
     const router = useRouter()
     const { busy, error: actionError, run } = useAction()
     const { data: messages, loading, error, reload } = useAsyncData(fetchContactMessages)
-    const [filter, setFilter] = useState<'unread' | 'all'>('all')
+    const [filter, setFilter] = useKept<'unread' | 'all'>('messages.filter', 'all')
 
     const unread = (messages || []).filter(message => !message.is_read)
     const visible = filter === 'unread' ? unread : messages || []

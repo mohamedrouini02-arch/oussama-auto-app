@@ -9,7 +9,7 @@ import { Stage } from '@/components/ui/Stage'
 import { useText } from '@/hooks/useText'
 import { keepNumbers } from '@/lib/bidi'
 import { carCut } from '@/lib/car-cut'
-import { isAvailable, isSameModel, Lead, leadBudget, leadCar, LeadOutcome, StockCar } from '@/lib/leads'
+import { isAvailable, isSameModel, Lead, leadBudget, leadCar, LeadOutcome, leadStatus, StockCar } from '@/lib/leads'
 import { buildCarMessage, LEAD_MESSAGES, savedMessageLanguage } from '@/lib/messages'
 import { isSamePhone, whatsappLink } from '@/lib/phone'
 import { MessageCircle, Phone } from 'lucide-react'
@@ -100,7 +100,7 @@ export default function LeadWorkspace({ lead, leads, stock, onSaved }: LeadWorks
                 )}
             </Panel>
 
-            <OutcomeForm orderId={lead.id} outcome={outcome} onOutcomeChange={setOutcome} onSaved={onSaved} />
+            <OutcomeForm orderId={lead.id} canConfirm={['pending', 'confirmed', 'cancelled'].includes(leadStatus(lead))} outcome={outcome} onOutcomeChange={setOutcome} onSaved={onSaved} />
 
             <Panel title={text.leads.matching} aside={matches.length > 0 && <Badge tone="ok">{matches.length}</Badge>} flush>
                 {matches.length === 0 ? (

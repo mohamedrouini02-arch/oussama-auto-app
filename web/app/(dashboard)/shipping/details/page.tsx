@@ -5,6 +5,7 @@ import ConfirmButton from '@/components/ui/ConfirmButton'
 import { withQuery } from '@/components/ui/with-query'
 import { useAction, useAsyncData } from '@/hooks/useAsyncData'
 import { usePermissions } from '@/hooks/usePermissions'
+import { useBack } from '@/hooks/usePlace'
 import { useText } from '@/hooks/useText'
 import { keepNumbers } from '@/lib/bidi'
 import { whatsappLink } from '@/lib/phone'
@@ -17,12 +18,11 @@ import {
 } from '@/lib/shipping-forms'
 import { parseStoredUrls, signRecord } from '@/lib/storage'
 import { Copy, FileText, MessageCircle } from 'lucide-react'
-import { useRouter } from 'next/navigation'
 import { useState } from 'react'
 
 function ShippingFormDetails({ query }: { query: URLSearchParams }) {
     const { text, formatDate } = useText()
-    const router = useRouter()
+    const goBack = useBack()
     const { canEdit } = usePermissions()
     const { busy, error: actionError, run } = useAction()
     const [copied, setCopied] = useState(false)
@@ -34,7 +34,7 @@ function ShippingFormDetails({ query }: { query: URLSearchParams }) {
 
     if (!form) {
         return (
-            <Page title={text.forms.title} back={{ href: '/shipping', label: text.forms.title }}>
+            <Page title={text.forms.title} back="/shipping">
                 <LoadState loading={loading} error={error} onRetry={reload} />
             </Page>
         )
@@ -58,7 +58,7 @@ function ShippingFormDetails({ query }: { query: URLSearchParams }) {
                     <Badge tone={completed ? 'ok' : 'warn'}>{completed ? text.forms.completed : text.forms.pending}</Badge>
                 </span>
             }
-            back={{ href: '/shipping', label: text.forms.title }}
+            back="/shipping"
             actions={
                 <>
                     {form.pdf_url && (
@@ -149,7 +149,7 @@ function ShippingFormDetails({ query }: { query: URLSearchParams }) {
                             question={text.forms.deleteConfirm}
                             onConfirm={async () => {
                                 await deleteShippingForm(id)
-                                router.push('/shipping')
+                                goBack('/shipping')
                             }}
                         />
                     </div>

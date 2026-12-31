@@ -3,6 +3,7 @@
 import ShipmentCard from '@/components/shipments/ShipmentCard'
 import { Button, Dialog, Empty, ErrorNote, FilterSelect, Input, LoadState, Page, Panel, Tabs } from '@/components/ui'
 import { useAction, useAsyncData } from '@/hooks/useAsyncData'
+import { useKept } from '@/hooks/usePlace'
 import { useText } from '@/hooks/useText'
 import { isOpenSale, saleCar, saleStage } from '@/lib/sales'
 import { createShipment, fetchSales, fetchShipments, updateSale } from '@/lib/workflow-api'
@@ -17,7 +18,7 @@ export default function ShipmentsPage() {
         return { shipments, sales: sales.filter(sale => saleStage(sale) !== 'cancelled') }
     })
     const assignment = useAction()
-    const [view, setView] = useState<'open' | 'archived'>('open')
+    const [view, setView] = useKept<'open' | 'archived'>('shipments.view', 'open')
     const [creating, setCreating] = useState(false)
 
     const open = data?.shipments.filter(shipment => !shipment.is_archived) || []

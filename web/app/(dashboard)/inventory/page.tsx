@@ -6,6 +6,7 @@ import ShareCarDialog from '@/components/stock/ShareCarDialog'
 import { Badge, Button, buttonClass, ButtonLink, Empty, LoadState, Money, Page, Panel, SearchBox, Tabs } from '@/components/ui'
 import { useAsyncData } from '@/hooks/useAsyncData'
 import { usePermissions } from '@/hooks/usePermissions'
+import { useKept } from '@/hooks/usePlace'
 import { useText } from '@/hooks/useText'
 import { StockCar } from '@/lib/leads'
 import { carBuyer, stockCarName, stockStatus, StockStatus } from '@/lib/stock'
@@ -20,8 +21,8 @@ const STATUSES: StockStatus[] = ['available', 'reserved', 'sold']
 export default function StockPage() {
     const { text, formatKm } = useText()
     const { data: stock, loading, error, reload } = useAsyncData(fetchStock)
-    const [status, setStatus] = useState<StockStatus>('available')
-    const [search, setSearch] = useState('')
+    const [status, setStatus] = useKept<StockStatus>('stock.status', 'available')
+    const [search, setSearch] = useKept('stock.search', '')
     const { canEdit } = usePermissions()
     const [dialog, setDialog] = useState<{ car: StockCar; action: 'share' | 'reserved' | 'sold' } | null>(null)
     const closeDialog = () => setDialog(null)

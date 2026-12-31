@@ -25,7 +25,7 @@ function NewShippingForm({ query }: { query: URLSearchParams }) {
     }, [saleId])
 
     return (
-        <Page title={text.forms.new} back={{ href: '/shipping', label: text.forms.title }}>
+        <Page title={text.forms.new} back="/shipping">
             {data && !data.formId ? (
                 <ShippingFormEditor
                     initial={data.fields}
@@ -45,7 +45,7 @@ function NewShippingForm({ query }: { query: URLSearchParams }) {
                         setExistingId(duplicate)
                         if (duplicate) return
                         const id = await saveShippingForm(fields)
-                        router.push(`/shipping/details?id=${id}`)
+                        router.replace(`/shipping/details?id=${id}`)
                     }}
                 />
             ) : (

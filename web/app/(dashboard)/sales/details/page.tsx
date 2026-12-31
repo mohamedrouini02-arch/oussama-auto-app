@@ -3,13 +3,14 @@
 import MessageComposer from '@/components/MessageComposer'
 import CostPanel from '@/components/sales/CostPanel'
 import PaymentsPanel from '@/components/sales/PaymentsPanel'
-import { Badge, Button, buttonClass, ButtonLink, ErrorNote, Fact, LoadState, Page, Panel } from '@/components/ui'
+import { BackLink, Badge, Button, buttonClass, ButtonLink, ErrorNote, Fact, LoadState, Page, Panel } from '@/components/ui'
 import { Stage, STAGE_COLOR } from '@/components/ui/Stage'
 import { carCut } from '@/lib/car-cut'
 import ConfirmButton from '@/components/ui/ConfirmButton'
 import { RouteLine } from '@/components/ui/RouteLine'
 import { withQuery } from '@/components/ui/with-query'
 import { useAction, useAsyncData } from '@/hooks/useAsyncData'
+import { useBack } from '@/hooks/usePlace'
 import { useText } from '@/hooks/useText'
 import { MessageKind, SALE_MESSAGES } from '@/lib/messages'
 import { missingItems, remaining, Sale, saleCar, SaleStage, saleStage } from '@/lib/sales'
@@ -24,7 +25,6 @@ import {
 } from '@/lib/workflow-api'
 import { ArrowLeft, MessageCircle, Phone } from 'lucide-react'
 import Link from 'next/link'
-import { useRouter } from 'next/navigation'
 import { useState } from 'react'
 
 const isMessageKind = (value: string): value is (typeof SALE_MESSAGES)[number] =>
@@ -39,7 +39,7 @@ function suggestedMessage(sale: Sale): MessageKind {
 
 function SaleDetails({ query }: { query: URLSearchParams }) {
     const { text, formatDate, formatKm } = useText()
-    const router = useRouter()
+    const goBack = useBack()
     const stageChange = useAction()
     const [message, setMessage] = useState<MessageKind | null>(null)
     const id = query.get('id') || ''
@@ -56,7 +56,7 @@ function SaleDetails({ query }: { query: URLSearchParams }) {
 
     if (!data || !sale) {
         return (
-            <Page title={text.sales.title} back={{ href: '/sales', label: text.sales.title }}>
+            <Page title={text.sales.title} back="/sales">
                 <LoadState loading={loading} error={error} onRetry={reload} />
             </Page>
         )
@@ -78,10 +78,10 @@ function SaleDetails({ query }: { query: URLSearchParams }) {
             <div className="space-y-3">
                 <Stage color={STAGE_COLOR[stage]}>
                     <div className="flex flex-wrap items-center justify-between gap-3 p-4 sm:p-5">
-                        <Link href="/sales" className="inline-flex min-h-11 items-center gap-2 rounded-full pe-3 text-sm font-medium">
+                        <BackLink parent="/sales" className="inline-flex min-h-11 items-center gap-2 rounded-full pe-3 text-sm font-medium">
                             <ArrowLeft className="h-5 w-5 rtl:rotate-180" aria-hidden />
-                            {text.sales.title}
-                        </Link>
+                            {text.common.back}
+                        </BackLink>
                         <div className="flex flex-wrap gap-2">
                             <Button look="ink" onClick={() => setMessage(suggestedMessage(sale))}>
                                 <MessageCircle className="h-4 w-4" aria-hidden />
@@ -96,7 +96,7 @@ function SaleDetails({ query }: { query: URLSearchParams }) {
                     </div>
                     <CarOnStage sale={sale} cancelled={stage === 'cancelled'} />
                     {stage !== 'cancelled' && (
-                        <div className="px-2 pt-2 pb-5 sm:px-6">
+                        <div className="px-1 pt-2 pb-5 sm:px-6">
                             <RouteLine stage={stage} onSelect={changeStage} disabled={stageChange.busy} />
                         </div>
                     )}
@@ -152,7 +152,7 @@ function SaleDetails({ query }: { query: URLSearchParams }) {
                 <div className="flex flex-wrap items-center gap-2 pt-2">
                     {stage === 'cancelled' ? (
                         <>
-                            <Button disabled={stageChange.busy} onClick={() => changeStage('confirmed')}>
+                            <Button disabled={stageChange.busy} onClick={() => changeStage(sale.paid_amount ? 'reserved' : 'confirmed')}>
                                 {text.sales.restore}
                             </Button>
                             <ConfirmButton
@@ -160,7 +160,7 @@ function SaleDetails({ query }: { query: URLSearchParams }) {
                                 question={text.sales.deleteConfirm}
                                 onConfirm={async () => {
                                     await deleteTransaction(id)
-                                    router.push('/sales')
+                                    goBack('/sales')
                                 }}
                             />
                         </>

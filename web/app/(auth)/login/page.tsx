@@ -26,7 +26,7 @@ export default function LoginPage() {
             setError(signInError.code === 'invalid_credentials' ? text.login.wrong : signInError.message)
             return
         }
-        router.push('/')
+        router.replace('/')
     }
 
     return (

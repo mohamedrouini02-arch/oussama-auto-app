@@ -154,7 +154,7 @@ export default function InvoiceTemplate({ transaction, order, car }: InvoiceTemp
             <div className="absolute bottom-0 left-0 right-0 p-4 text-center text-[10px] text-gray-500 bg-white border-t border-gray-200 m-8">
                 <p className="font-bold text-gray-700 mb-0.5">Wahid Auto</p>
                 <p className="mb-0.5">Adresse: Bazoul, Tahir, Jijel | Site Web: wahid-auto.com</p>
-                <p>Tél: 0781 66 32 01 / 0557 06 04 78</p>
+                <p>Tél: 0781 66 32 01 / 0792 63 32 75</p>
             </div>
         </div>
     )

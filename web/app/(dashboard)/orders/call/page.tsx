@@ -3,10 +3,10 @@
 import LeadWorkspace from '@/components/leads/LeadWorkspace'
 import { Button, ButtonLink, LoadState, Page, Panel } from '@/components/ui'
 import { useAsyncData } from '@/hooks/useAsyncData'
+import { useKept } from '@/hooks/usePlace'
 import { useText } from '@/hooks/useText'
 import { dueLeads } from '@/lib/leads'
 import { fetchLeads, fetchStock } from '@/lib/workflow-api'
-import { useState } from 'react'
 
 /** One client at a time: save what happened and the next one appears. */
 export default function CallPage() {
@@ -15,7 +15,7 @@ export default function CallPage() {
         const [leads, stock] = await Promise.all([fetchLeads(), fetchStock()])
         return { leads, stock }
     })
-    const [handled, setHandled] = useState<number[]>([])
+    const [handled, setHandled] = useKept<number[]>('call.handled', [])
 
     const queue = data ? dueLeads(data.leads).filter(lead => !handled.includes(lead.id)) : []
     const lead = queue[0]
@@ -29,7 +29,7 @@ export default function CallPage() {
         <Page
             title={lead ? lead.customer_name : text.today.callList}
             subtitle={lead && text.leads.queue(queue.length)}
-            back={{ href: '/orders', label: text.leads.title }}
+            back="/orders"
             actions={lead && <Button onClick={next}>{text.leads.skip}</Button>}
             narrow
         >
