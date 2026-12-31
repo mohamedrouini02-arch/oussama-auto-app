@@ -11,12 +11,12 @@ export default function NewCarPage() {
     const router = useRouter()
 
     return (
-        <Page title={text.stock.new} back={{ href: '/inventory', label: text.stock.title }}>
+        <Page title={text.stock.new} back="/inventory">
             <CarForm
                 cancelHref="/inventory"
                 onSave={async car => {
                     const { id } = await createCar(car)
-                    router.push(`/inventory/details?id=${id}`)
+                    router.replace(`/inventory/details?id=${id}`)
                 }}
             />
         </Page>

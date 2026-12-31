@@ -4,14 +4,14 @@ import AccessPanel from '@/components/team/AccessPanel'
 import AttendancePanel from '@/components/team/AttendancePanel'
 import MonthPanel from '@/components/team/MonthPanel'
 import { Page, Tabs } from '@/components/ui'
+import { useKept } from '@/hooks/usePlace'
 import { useText } from '@/hooks/useText'
-import { useState } from 'react'
 
 type View = 'access' | 'attendance' | 'month'
 
 export default function TeamPage() {
     const { text } = useText()
-    const [view, setView] = useState<View>('access')
+    const [view, setView] = useKept<View>('team.view', 'access')
 
     return (
         <Page title={text.team.title} subtitle={text.team.subtitle} narrow>

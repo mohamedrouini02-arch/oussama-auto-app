@@ -4,6 +4,7 @@ import EmployeeDialog from '@/components/team/EmployeeDialog'
 import ShiftDialog from '@/components/team/ShiftDialog'
 import { Badge, Button, Empty, ErrorNote, Input, LoadState, Panel } from '@/components/ui'
 import { useAction, useAsyncData } from '@/hooks/useAsyncData'
+import { useKept } from '@/hooks/usePlace'
 import { useText } from '@/hooks/useText'
 import { Employee, fetchEmployees, fetchShifts, saveShift, Shift } from '@/lib/team'
 import { addDays, format, parseISO } from 'date-fns'
@@ -15,7 +16,7 @@ const time = (value: string) => format(new Date(value), 'HH:mm')
 export default function AttendancePanel() {
     const { text } = useText()
     const today = format(new Date(), 'yyyy-MM-dd')
-    const [day, setDay] = useState(today)
+    const [day, setDay] = useKept('team.day', today)
     const [editedEmployee, setEditedEmployee] = useState<Employee | 'new' | null>(null)
     const [editedShift, setEditedShift] = useState<{ employee: Employee; shift?: Shift } | null>(null)
     const { busy, error: saveError, run } = useAction()

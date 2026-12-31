@@ -11,12 +11,12 @@ export default function NewLeadPage() {
     const router = useRouter()
 
     return (
-        <Page title={text.leads.new} back={{ href: '/orders', label: text.leads.title }} narrow>
+        <Page title={text.leads.new} back="/orders" narrow>
             <LeadForm
                 cancelHref="/orders"
                 onSave={async fields => {
                     const { id } = await createLead(fields)
-                    router.push(`/orders/details?id=${id}`)
+                    router.replace(`/orders/details?id=${id}`)
                 }}
             />
         </Page>

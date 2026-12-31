@@ -16,13 +16,15 @@ const inputDate = (days: number) => format(followUpDate(days), 'yyyy-MM-dd')
 
 interface OutcomeFormProps {
     orderId: number
+    /** False once the car is reserved: confirming again would take the order a step back. */
+    canConfirm: boolean
     /** Set by the parent when WhatsApp was opened, so only Save is left to press. */
     outcome: ContactOutcome | null
     onOutcomeChange: (outcome: ContactOutcome | null) => void
     onSaved: (outcome: LeadOutcome) => void
 }
 
-export default function OutcomeForm({ orderId, outcome, onOutcomeChange, onSaved }: OutcomeFormProps) {
+export default function OutcomeForm({ orderId, canConfirm, outcome, onOutcomeChange, onSaved }: OutcomeFormProps) {
     const { text } = useText()
     const { busy, error, run } = useAction()
     const [note, setNote] = useState('')
@@ -45,7 +47,7 @@ export default function OutcomeForm({ orderId, outcome, onOutcomeChange, onSaved
         <Panel title={text.leads.result}>
             <div className="space-y-4">
                 <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
-                    {OUTCOMES.map(value => (
+                    {OUTCOMES.filter(value => canConfirm || value !== 'confirmed').map(value => (
                         <button
                             key={value}
                             type="button"

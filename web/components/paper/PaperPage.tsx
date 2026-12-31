@@ -7,7 +7,8 @@ import { ReactNode } from 'react'
 
 interface PaperPageProps {
     title: string
-    back: { href: string; label: string }
+    back: string
+    /** Other papers of the same file. Switching between them does not add a step to Back. */
     links?: { href: string; label: string }[]
     /** Labels of the details that print empty, and where to fill them in. */
     blanks?: { labels: string[]; href: string }
@@ -27,7 +28,7 @@ export default function PaperPage({ title, back, links = [], blanks, children }:
                     actions={
                         <>
                             {links.map(link => (
-                                <ButtonLink key={link.href} href={link.href}>
+                                <ButtonLink key={link.href} href={link.href} replace>
                                     {link.label}
                                 </ButtonLink>
                             ))}

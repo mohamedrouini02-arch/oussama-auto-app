@@ -1,7 +1,7 @@
 'use client'
 
 import MediaPicker from '@/components/MediaPicker'
-import { Button, ButtonLink, ErrorNote, Input, Panel, Select, SuggestInput, Textarea } from '@/components/ui'
+import { BackLink, Button, buttonClass, ErrorNote, Input, Panel, Select, SuggestInput, Textarea } from '@/components/ui'
 import { useAction } from '@/hooks/useAsyncData'
 import { useText } from '@/hooks/useText'
 import { isCompleted, ShippingFormFields } from '@/lib/shipping-forms'
@@ -97,7 +97,9 @@ export default function ShippingFormEditor({ initial, onSave, cancelHref, notice
             {notice}
             <ErrorNote>{error}</ErrorNote>
             <div className="flex justify-end gap-2">
-                <ButtonLink href={cancelHref}>{text.common.cancel}</ButtonLink>
+                <BackLink parent={cancelHref} className={buttonClass()}>
+                    {text.common.cancel}
+                </BackLink>
                 <Button type="submit" look="primary" disabled={busy}>
                     {busy ? text.common.saving : text.common.save}
                 </Button>

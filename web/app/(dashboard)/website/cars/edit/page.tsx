@@ -5,20 +5,20 @@ import ConfirmButton from '@/components/ui/ConfirmButton'
 import { withQuery } from '@/components/ui/with-query'
 import ModelForm from '@/components/website/ModelForm'
 import { useAsyncData } from '@/hooks/useAsyncData'
+import { useBack } from '@/hooks/usePlace'
 import { useText } from '@/hooks/useText'
 import { deleteModel, fetchModel, saveModel } from '@/lib/website-content'
-import { useRouter } from 'next/navigation'
 
 function EditModel({ query }: { query: URLSearchParams }) {
     const { text } = useText()
-    const router = useRouter()
+    const goBack = useBack()
     const id = query.get('id')
     const { data: model, loading, error, reload } = useAsyncData(async () => (id ? fetchModel(id) : null), [id])
 
     return (
         <Page
             title={id ? text.website.editModel : text.website.addModel}
-            back={{ href: '/website', label: text.website.title }}
+            back="/website"
             actions={
                 model && (
                     <ConfirmButton
@@ -26,7 +26,7 @@ function EditModel({ query }: { query: URLSearchParams }) {
                         question={text.website.deleteModel}
                         onConfirm={async () => {
                             await deleteModel(model.id)
-                            router.push('/website')
+                            goBack('/website')
                         }}
                     />
                 )
@@ -39,7 +39,7 @@ function EditModel({ query }: { query: URLSearchParams }) {
                     model={model || undefined}
                     onSave={async fields => {
                         await saveModel(fields, model?.id)
-                        router.push('/website')
+                        goBack('/website')
                     }}
                 />
             )}

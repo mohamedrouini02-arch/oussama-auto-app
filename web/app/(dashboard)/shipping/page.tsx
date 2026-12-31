@@ -2,11 +2,11 @@
 
 import { Badge, ButtonLink, Empty, FilterSelect, LoadState, Page, Panel, SearchBox, Tabs } from '@/components/ui'
 import { useAsyncData } from '@/hooks/useAsyncData'
+import { useKept } from '@/hooks/usePlace'
 import { useText } from '@/hooks/useText'
 import { fetchShippingForms, isCompleted, ShippingForm } from '@/lib/shipping-forms'
 import { Plus } from 'lucide-react'
 import Link from 'next/link'
-import { useState } from 'react'
 
 const NO_CARRIER = '-'
 type StatusFilter = 'all' | 'pending' | 'completed'
@@ -33,10 +33,10 @@ const distinct = (values: (string | null)[]) => [...new Set(values.map(value => 
 export default function ShippingFormsPage() {
     const { text, formatDate } = useText()
     const { data: forms, loading, error, reload } = useAsyncData(fetchShippingForms)
-    const [status, setStatus] = useState<StatusFilter>('all')
-    const [carrier, setCarrier] = useState('')
-    const [month, setMonth] = useState('')
-    const [search, setSearch] = useState('')
+    const [status, setStatus] = useKept<StatusFilter>('forms.status', 'all')
+    const [carrier, setCarrier] = useKept('forms.carrier', '')
+    const [month, setMonth] = useKept('forms.month', '')
+    const [search, setSearch] = useKept('forms.search', '')
 
     const matchesStatus = (form: ShippingForm, value: StatusFilter) => value === 'all' || isCompleted(form) === (value === 'completed')
     const filtered = (forms || []).filter(

@@ -20,11 +20,10 @@ export default withQuery(({ query }) => {
     const shipment = query.get('batch') || ''
     const { data: sales, loading, error, reload } = useAsyncData(() => loadManifest(shipment), [shipment])
     const title = `${text.paper.manifest} ${shipment}`
-    const back = { href: '/shipments', label: text.nav.shipments }
 
     if (!sales || sales.length === 0) {
         return (
-            <Page title={title} back={back}>
+            <Page title={title} back="/shipments">
                 {sales ? (
                     <Panel flush>
                         <Empty>{text.paper.noCars}</Empty>
@@ -36,7 +35,7 @@ export default withQuery(({ query }) => {
         )
     }
     return (
-        <PaperPage title={title} back={back}>
+        <PaperPage title={title} back="/shipments">
             <ManifestTemplate shipment={shipment} sales={sales} />
         </PaperPage>
     )

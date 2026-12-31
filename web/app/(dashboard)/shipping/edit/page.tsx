@@ -4,13 +4,13 @@ import ShippingFormEditor from '@/components/shipping/ShippingFormEditor'
 import { LoadState, Page } from '@/components/ui'
 import { withQuery } from '@/components/ui/with-query'
 import { useAsyncData } from '@/hooks/useAsyncData'
+import { useBack } from '@/hooks/usePlace'
 import { useText } from '@/hooks/useText'
 import { fetchShippingForm, saveShippingForm } from '@/lib/shipping-forms'
-import { useRouter } from 'next/navigation'
 
 function EditShippingForm({ query }: { query: URLSearchParams }) {
     const { text } = useText()
-    const router = useRouter()
+    const goBack = useBack()
     const id = Number(query.get('id'))
     const detailsHref = `/shipping/details?id=${id}`
     const { data, loading, error, reload } = useAsyncData(async () => {
@@ -21,14 +21,14 @@ function EditShippingForm({ query }: { query: URLSearchParams }) {
     }, [id])
 
     return (
-        <Page title={text.forms.edit} back={{ href: detailsHref, label: text.common.back }}>
+        <Page title={text.forms.edit} back={detailsHref}>
             {data ? (
                 <ShippingFormEditor
                     initial={data}
                     cancelHref={detailsHref}
                     onSave={async fields => {
                         await saveShippingForm(fields, id)
-                        router.push(detailsHref)
+                        goBack(detailsHref)
                     }}
                 />
             ) : (

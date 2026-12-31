@@ -17,6 +17,7 @@ import {
 } from '@/components/ui'
 import { CarThumb } from '@/components/ui/CarCut'
 import { useAction, useAsyncData } from '@/hooks/useAsyncData'
+import { useKept } from '@/hooks/usePlace'
 import { useText } from '@/hooks/useText'
 import { compareDueLeads, daysSince, Lead, leadBudget, leadCar, LeadGroup, leadGroup } from '@/lib/leads'
 import { fetchLeads, logLeadOutcome } from '@/lib/workflow-api'
@@ -25,7 +26,7 @@ import { Phone, Plus } from 'lucide-react'
 import Link from 'next/link'
 import { useMemo, useState } from 'react'
 
-const GROUPS: LeadGroup[] = ['due', 'waiting', 'confirmed', 'active', 'delivered', 'lost']
+const GROUPS: LeadGroup[] = ['due', 'waiting', 'confirmed', 'reserved', 'active', 'delivered', 'lost']
 const CLOSABLE: LeadGroup[] = ['due', 'waiting', 'confirmed']
 const PAGE_SIZE = 50
 
@@ -53,13 +54,13 @@ export default function LeadsPage() {
     const { text, formatDate } = useText()
     const { data: leads, loading, error, reload } = useAsyncData(fetchLeads)
     const closing = useAction()
-    const [group, setGroup] = useState<LeadGroup>('due')
-    const [search, setSearch] = useState('')
-    const [model, setModel] = useState('')
-    const [source, setSource] = useState('')
+    const [group, setGroup] = useKept<LeadGroup>('leads.group', 'due')
+    const [search, setSearch] = useKept('leads.search', '')
+    const [model, setModel] = useKept('leads.model', '')
+    const [source, setSource] = useKept('leads.source', '')
     const [selected, setSelected] = useState<number[]>([])
     const [confirming, setConfirming] = useState(false)
-    const [limit, setLimit] = useState(PAGE_SIZE)
+    const [limit, setLimit] = useKept('leads.limit', PAGE_SIZE)
 
     const { byGroup, models, sources } = useMemo(() => {
         const now = new Date()

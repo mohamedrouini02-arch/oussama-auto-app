@@ -4,14 +4,14 @@ import SaleForm from '@/components/sales/SaleForm'
 import { LoadState, Page } from '@/components/ui'
 import { withQuery } from '@/components/ui/with-query'
 import { useAsyncData } from '@/hooks/useAsyncData'
+import { useBack } from '@/hooks/usePlace'
 import { useText } from '@/hooks/useText'
 import { ensureShippingForm } from '@/lib/shipping-forms'
 import { fetchSale, fetchShipments, updateSale } from '@/lib/workflow-api'
-import { useRouter } from 'next/navigation'
 
 function EditSale({ query }: { query: URLSearchParams }) {
     const { text } = useText()
-    const router = useRouter()
+    const goBack = useBack()
     const id = query.get('id') || ''
     const detailsHref = `/sales/details?id=${id}`
     const { data, loading, error, reload } = useAsyncData(async () => {
@@ -21,7 +21,7 @@ function EditSale({ query }: { query: URLSearchParams }) {
     const sale = data?.sale
 
     return (
-        <Page title={text.sales.edit} back={{ href: detailsHref, label: text.common.back }}>
+        <Page title={text.sales.edit} back={detailsHref}>
             {sale ? (
                 <SaleForm
                     sale={sale}
@@ -31,7 +31,7 @@ function EditSale({ query }: { query: URLSearchParams }) {
                     onSave={async fields => {
                         await updateSale(id, fields)
                         await ensureShippingForm({ ...sale, ...fields }).catch(cause => console.error('Shipping form not created:', cause))
-                        router.push(detailsHref)
+                        goBack(detailsHref)
                     }}
                 />
             ) : (

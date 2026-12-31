@@ -14,10 +14,10 @@ export default function AuthGuard({ children }: { children: React.ReactNode }) {
 
         const { data: { subscription } } = supabase.auth.onAuthStateChange((event, session) => {
             if (event === 'SIGNED_OUT') {
-                router.push('/login')
+                router.replace('/login')
             } else if (event === 'SIGNED_IN') {
                 if (pathname === '/login') {
-                    router.push('/')
+                    router.replace('/')
                 }
             }
         })
@@ -32,9 +32,9 @@ export default function AuthGuard({ children }: { children: React.ReactNode }) {
             const { data: { session } } = await supabase.auth.getSession()
 
             if (!session && pathname !== '/login') {
-                router.push('/login')
+                router.replace('/login')
             } else if (session && pathname === '/login') {
-                router.push('/')
+                router.replace('/')
             }
         } catch (error) {
             console.error('Error checking auth:', error)

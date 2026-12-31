@@ -73,7 +73,7 @@ export type SectionTexts = Record<string, string>
 export const TEXT_SECTIONS: Record<TextSection, { translated: string[]; single: string[] }> = {
     hero: { translated: ['badge', 'title1', 'title2', 'subtitle'], single: [] },
     about: { translated: ['story', 'vision', 'mission'], single: [] },
-    contact: { translated: ['address'], single: ['phone', 'whatsapp', 'email'] },
+    contact: { translated: ['address'], single: ['phone', 'phone2', 'whatsapp', 'email'] },
 }
 
 export async function fetchTexts() {

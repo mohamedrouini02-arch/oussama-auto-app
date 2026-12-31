@@ -51,7 +51,7 @@ function NewSale({ query }: { query: URLSearchParams }) {
         return {
             draft,
             shipments,
-            stage: car && stockStatus(car) === 'sold' ? ('bought' as const) : ('confirmed' as const),
+            isSold: !!car && stockStatus(car) === 'sold',
             links: {
                 related_order_id: lead ? String(lead.id) : null,
                 related_order_number: lead?.reference_number ?? null,
@@ -63,7 +63,7 @@ function NewSale({ query }: { query: URLSearchParams }) {
     }, [orderId, carId])
 
     return (
-        <Page title={text.sales.new} back={{ href: '/sales', label: text.sales.title }}>
+        <Page title={text.sales.new} back="/sales">
             {data ? (
                 <SaleForm
                     sale={data.draft}
@@ -71,10 +71,10 @@ function NewSale({ query }: { query: URLSearchParams }) {
                     shipments={data.shipments}
                     cancelHref={orderId ? `/orders/details?id=${orderId}` : carId ? `/inventory/details?id=${carId}` : '/sales'}
                     onSave={async fields => {
-                        const sale = await createSale({ ...data.links, ...fields }, data.stage)
+                        const sale = await createSale({ ...data.links, ...fields }, data.isSold)
                         // The sale is saved at this point; its shipping form can still be made from the sale file.
                         await ensureShippingForm(sale).catch(cause => console.error('Shipping form not created:', cause))
-                        router.push(`/sales/details?id=${sale.id}`)
+                        router.replace(`/sales/details?id=${sale.id}`)
                     }}
                 />
             ) : (

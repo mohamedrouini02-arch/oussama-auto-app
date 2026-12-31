@@ -69,6 +69,7 @@
   --color-menu: var(--menu);
   /* Stage colours keep their value in dark mode: ink text on all but the sea. */
   --color-night: #0e1113;
+  --color-dawn: #ffe3a1;
   --color-sun: #ffc53a;
   --color-ice: #cfe0ea;
   --color-sea: #0a3445;

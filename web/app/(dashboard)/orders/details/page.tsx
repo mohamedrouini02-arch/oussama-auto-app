@@ -8,6 +8,7 @@ import ConfirmButton from '@/components/ui/ConfirmButton'
 import { withQuery } from '@/components/ui/with-query'
 import { useAction, useAsyncData } from '@/hooks/useAsyncData'
 import { usePermissions } from '@/hooks/usePermissions'
+import { useBack } from '@/hooks/usePlace'
 import { useText } from '@/hooks/useText'
 import { keepNumbers } from '@/lib/bidi'
 import { leadStatus } from '@/lib/leads'
@@ -21,13 +22,12 @@ import {
     logLeadOutcome,
     setOrderStatus,
 } from '@/lib/workflow-api'
-import { useRouter } from 'next/navigation'
 
 const STATUSES = ['pending', ...SALE_STAGES, 'cancelled'] as const
 
 function LeadDetails({ query }: { query: URLSearchParams }) {
     const { text, formatDate } = useText()
-    const router = useRouter()
+    const goBack = useBack()
     const { isAdmin } = usePermissions()
     const { busy, error: actionError, run } = useAction()
     const id = Number(query.get('id'))
@@ -44,7 +44,7 @@ function LeadDetails({ query }: { query: URLSearchParams }) {
 
     if (!data || !lead) {
         return (
-            <Page title={text.leads.title} back={{ href: '/orders', label: text.leads.title }}>
+            <Page title={text.leads.title} back="/orders">
                 <LoadState loading={loading} error={error} onRetry={reload} />
             </Page>
         )
@@ -63,7 +63,7 @@ function LeadDetails({ query }: { query: URLSearchParams }) {
             subtitle={
                 <Badge tone={status === 'cancelled' ? 'danger' : status === 'delivered' ? 'ok' : 'brand'}>{statusName(status, text)}</Badge>
             }
-            back={{ href: '/orders', label: text.leads.title }}
+            back="/orders"
             actions={
                 <>
                     {data.sale ? (
@@ -75,7 +75,7 @@ function LeadDetails({ query }: { query: URLSearchParams }) {
                         status !== 'cancelled' && (
                             <ButtonLink
                                 href={`/sales/new?order_id=${id}${reservedCar ? `&car_id=${reservedCar.id}` : ''}`}
-                                look={status === 'confirmed' ? 'primary' : 'plain'}
+                                look={status === 'confirmed' || status === 'reserved' ? 'primary' : 'plain'}
                             >
                                 {text.leads.createSale}
                             </ButtonLink>
@@ -148,7 +148,7 @@ function LeadDetails({ query }: { query: URLSearchParams }) {
                             question={text.leads.deleteConfirm}
                             onConfirm={async () => {
                                 await deleteLead(id)
-                                router.push('/orders')
+                                goBack('/orders')
                             }}
                         />
                     )}

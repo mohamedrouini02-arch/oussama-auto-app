@@ -14,7 +14,7 @@ export const DEFAULT_FOLLOW_UP_DAYS: Partial<Record<LeadOutcome, number>> = {
     confirmed: 3,
 }
 
-export type LeadGroup = 'due' | 'waiting' | 'confirmed' | 'active' | 'delivered' | 'lost'
+export type LeadGroup = 'due' | 'waiting' | 'confirmed' | 'reserved' | 'active' | 'delivered' | 'lost'
 
 export const leadStatus = (lead: Pick<Lead, 'status'>) => (lead.status || 'pending').toLowerCase()
 
@@ -31,6 +31,8 @@ export function leadGroup(lead: Pick<Lead, 'status' | 'next_follow_up_at'>, now 
             return isFollowUpInFuture(lead, now) ? 'waiting' : 'due'
         case 'confirmed':
             return lead.next_follow_up_at && !isFollowUpInFuture(lead, now) ? 'due' : 'confirmed'
+        case 'reserved':
+            return 'reserved'
         case 'delivered':
             return 'delivered'
         case 'cancelled':

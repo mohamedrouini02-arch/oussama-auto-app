@@ -1,6 +1,6 @@
 import type { SupabaseClient } from '@supabase/supabase-js'
 import { Database } from '@/lib/database.types'
-import { Lead, LeadOutcome, StockCar } from '@/lib/leads'
+import { Lead, LeadOutcome, leadStatus, StockCar } from '@/lib/leads'
 import { nextOrderNumber, Sale, SalePayment, SaleStage, Shipment, ShipmentStatus } from '@/lib/sales'
 import { Buyer, buyerText } from '@/lib/stock'
 import { supabase } from '@/lib/supabase'
@@ -128,17 +128,24 @@ export async function assignCar(carId: string, status: 'reserved' | 'sold', clie
         assigned_to_buyer: 'buyer' in client ? buyerText(client.buyer) : null,
         sold_at: status === 'sold' ? new Date().toISOString() : null,
     })
-    if (orderId) await unwrap(db.from('orders').update({ assigned_car_id: carId }).eq('id', orderId))
+    if (!orderId) return
+    await unwrap(db.from('orders').update({ assigned_car_id: carId }).eq('id', orderId))
+    await setOrderStatus(orderId, status === 'sold' ? 'bought' : 'reserved')
 }
 
-/** For a car that is already reserved: the client stays the same, and its sale file moves along. */
-export const markReservedCarSold = (carId: string, saleId: string | null) =>
-    saleId ? setSaleStage(saleId, 'bought') : updateCar(carId, { status: 'sold', sold_at: new Date().toISOString() })
+/** For a car that is already reserved: the client stays the same, and their order or sale file moves along. */
+export async function markReservedCarSold(carId: string, saleId: string | null, orderId: number | null) {
+    if (saleId) return setSaleStage(saleId, 'bought')
+    await updateCar(carId, { status: 'sold', sold_at: new Date().toISOString() })
+    if (orderId) await setOrderStatus(orderId, 'bought')
+}
 
-/** Frees the car and keeps any sale record: money history is never deleted here. */
-export async function releaseCar(carId: string, orderId: string | null) {
+/** Frees the car and keeps any sale record: money history is never deleted here. The order is still confirmed. */
+export async function releaseCar(carId: string, lead: Lead | null) {
     await updateCar(carId, { status: 'available', assigned_to_order: null, assigned_to_buyer: null, sold_at: null })
-    if (orderId) await unwrap(db.from('orders').update({ assigned_car_id: null }).eq('id', orderId))
+    if (!lead) return
+    await unwrap(db.from('orders').update({ assigned_car_id: null }).eq('id', lead.id))
+    if (['reserved', 'bought'].includes(leadStatus(lead))) await setOrderStatus(lead.id, 'confirmed')
 }
 
 export const fetchOpenSaleForCar = (carId: string) =>
@@ -191,10 +198,11 @@ export const updateSale = (id: string, changes: Partial<Sale>) =>
 export type NewSale = Partial<Sale> & Pick<Sale, 'amount' | 'customer_name'>
 
 /**
- * Creates the sale, then reserves its stock car and confirms the client's order.
- * Pass the stage 'bought' for a car already marked sold, so that it stays sold.
+ * Creates the sale at the stage it has reached: a confirmed order, reserved once it has
+ * a deposit or a stock car, bought when that car was already marked sold. The client's
+ * order and the stock car follow.
  */
-export async function createSale(sale: NewSale, stage: SaleStage = 'confirmed') {
+export async function createSale(sale: NewSale, isCarSold = false) {
     const created = await unwrap<Sale>(
         db
             .from('financial_transactions')
@@ -210,7 +218,8 @@ export async function createSale(sale: NewSale, stage: SaleStage = 'confirmed') 
             .single()
     )
     if (sale.related_car_id && sale.related_order_id) await assignCar(sale.related_car_id, 'reserved', { orderId: Number(sale.related_order_id) })
-    await setSaleStage(created.id, stage)
+    const isReserved = !!sale.related_car_id || !!sale.paid_amount
+    await setSaleStage(created.id, isCarSold ? 'bought' : isReserved ? 'reserved' : 'confirmed')
     return created
 }
 

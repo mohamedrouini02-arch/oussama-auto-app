@@ -3,13 +3,19 @@
 import Navigation, { NavCounts } from '@/components/Navigation'
 import { Page, Panel } from '@/components/ui'
 import { usePermissions } from '@/hooks/usePermissions'
+import { useScrollRestore } from '@/hooks/usePlace'
 import { useText } from '@/hooks/useText'
 import { fetchDueLeadCount, fetchUnreadMessageCount } from '@/lib/workflow-api'
 import { usePathname } from 'next/navigation'
-import { useEffect, useState } from 'react'
+import { Suspense, useEffect, useState } from 'react'
 
 /** Pages about money, the website or the team, which only admins may open. */
 const ADMIN_PAGES = ['/sales', '/shipments', '/finance', '/website', '/attendance']
+
+function ScrollRestore() {
+    useScrollRestore()
+    return null
+}
 
 export default function DashboardLayout({ children }: { children: React.ReactNode }) {
     const { text } = useText()
@@ -36,6 +42,9 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
 
     return (
         <div className="min-h-screen bg-page print:min-h-0">
+            <Suspense>
+                <ScrollRestore />
+            </Suspense>
             <Navigation hasAccess={hasAccess} isAdmin={isAdmin} counts={counts} />
             <main key={pathname} className="animate-rise lg:ps-63 print:m-0 print:w-full print:p-0">
                 {canOpen ? (

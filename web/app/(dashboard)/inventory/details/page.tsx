@@ -8,6 +8,7 @@ import ConfirmButton from '@/components/ui/ConfirmButton'
 import { withQuery } from '@/components/ui/with-query'
 import { useAsyncData } from '@/hooks/useAsyncData'
 import { usePermissions } from '@/hooks/usePermissions'
+import { useBack } from '@/hooks/usePlace'
 import { useText } from '@/hooks/useText'
 import { keepNumbers } from '@/lib/bidi'
 import { whatsappLink } from '@/lib/phone'
@@ -16,12 +17,11 @@ import { websiteCarUrl } from '@/lib/website'
 import { deleteCar, fetchCar, fetchLead, fetchOpenSaleForCar, markReservedCarSold, releaseCar } from '@/lib/workflow-api'
 import { ExternalLink, Link2, MessageCircle, Phone } from 'lucide-react'
 import Link from 'next/link'
-import { useRouter } from 'next/navigation'
 import { useState } from 'react'
 
 function CarDetails({ query }: { query: URLSearchParams }) {
     const { text, formatDate } = useText()
-    const router = useRouter()
+    const goBack = useBack()
     const { canEdit, isAdmin } = usePermissions()
     const [dialog, setDialog] = useState<'share' | 'reserved' | 'sold' | null>(null)
     const [copied, setCopied] = useState(false)
@@ -35,7 +35,7 @@ function CarDetails({ query }: { query: URLSearchParams }) {
 
     if (!data || !car) {
         return (
-            <Page title={text.stock.title} back={{ href: '/inventory', label: text.stock.title }}>
+            <Page title={text.stock.title} back="/inventory">
                 <LoadState loading={loading} error={error} onRetry={reload} />
             </Page>
         )
@@ -51,7 +51,7 @@ function CarDetails({ query }: { query: URLSearchParams }) {
         <Page
             title={stockCarName(car)}
             subtitle={<Badge tone={status === 'available' ? 'ok' : 'neutral'}>{text.stock[status]}</Badge>}
-            back={{ href: '/inventory', label: text.stock.title }}
+            back="/inventory"
             actions={
                 <>
                     {status === 'available' && canEdit(car) && (
@@ -70,7 +70,7 @@ function CarDetails({ query }: { query: URLSearchParams }) {
                             label={text.stock.markSold}
                             question={text.stock.soldConfirm}
                             onConfirm={async () => {
-                                await markReservedCarSold(id, data.sale?.id ?? null)
+                                await markReservedCarSold(id, data.sale?.id ?? null, data.lead?.id ?? null)
                                 await reload()
                             }}
                         />
@@ -195,7 +195,7 @@ function CarDetails({ query }: { query: URLSearchParams }) {
                                             label={text.stock.release}
                                             question={text.stock.releaseConfirm}
                                             onConfirm={async () => {
-                                                await releaseCar(id, car.assigned_to_order)
+                                                await releaseCar(id, data.lead)
                                                 await reload()
                                             }}
                                         />
@@ -210,7 +210,7 @@ function CarDetails({ query }: { query: URLSearchParams }) {
                             question={text.stock.deleteConfirm}
                             onConfirm={async () => {
                                 await deleteCar(id)
-                                router.push('/inventory')
+                                goBack('/inventory')
                             }}
                         />
                     )}

@@ -4,15 +4,19 @@ export type Sale = Database['public']['Tables']['financial_transactions']['Row']
 export type SalePayment = Database['public']['Tables']['sale_payments']['Row']
 export type Shipment = Database['public']['Tables']['shipment_batches']['Row']
 
-export const SALE_STAGES = ['confirmed', 'bought', 'shipped', 'customs', 'ready', 'delivered'] as const
+export const SALE_STAGES = ['confirmed', 'reserved', 'bought', 'shipped', 'customs', 'ready', 'delivered'] as const
 export type SaleStage = (typeof SALE_STAGES)[number] | 'cancelled'
 
 export const SHIPMENT_STATUSES = ['preparing', 'shipped', 'customs', 'ready', 'delivered'] as const
 export type ShipmentStatus = (typeof SHIPMENT_STATUSES)[number]
 
-export const saleStage = (sale: Pick<Sale, 'stage'>): SaleStage => (sale.stage as SaleStage | null) || 'confirmed'
+type StageFields = Pick<Sale, 'stage' | 'paid_amount'>
 
-export const isOpenSale = (sale: Pick<Sale, 'stage'>) => !['delivered', 'cancelled'].includes(saleStage(sale))
+/** Older sales have no stage. A deposit is what reserves a car, so it tells which of the first two they are at. */
+export const saleStage = (sale: StageFields): SaleStage =>
+    (sale.stage as SaleStage | null) || (sale.paid_amount ? 'reserved' : 'confirmed')
+
+export const isOpenSale = (sale: StageFields) => !['delivered', 'cancelled'].includes(saleStage(sale))
 
 export const saleCar = (sale: Pick<Sale, 'car_year' | 'car_brand' | 'car_model'>) =>
     [sale.car_brand, sale.car_model, sale.car_year].filter(Boolean).join(' ')

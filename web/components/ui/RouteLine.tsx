@@ -6,24 +6,6 @@ import { clsx } from 'clsx'
 
 const stageIndex = (stage: SaleStage | 'preparing') => SALE_STAGES.indexOf(stage as (typeof SALE_STAGES)[number])
 
-/** The trip from Korea to Algeria, small enough for a list row. */
-export function RouteMark({ stage }: { stage: SaleStage | 'preparing' }) {
-    const { text } = useText()
-    const reached = stageIndex(stage)
-    return (
-        <div className="min-w-32">
-            <p className={clsx('mb-1.5 text-xs font-medium', stage === 'cancelled' && 'text-danger')}>{text.stage[stage]}</p>
-            {stage !== 'cancelled' && (
-                <div className="flex gap-1" aria-hidden>
-                    {SALE_STAGES.map((stop, index) => (
-                        <span key={stop} className={clsx('h-1.5 flex-1 rounded-full', index <= reached ? 'bg-brand' : 'bg-current opacity-15')} />
-                    ))}
-                </div>
-            )}
-        </div>
-    )
-}
-
 interface RouteLineProps {
     stage: SaleStage | 'preparing'
     onSelect: (stage: SaleStage) => void
@@ -32,7 +14,7 @@ interface RouteLineProps {
     from?: SaleStage
 }
 
-/** The same trip at full width, where each stop is a button. It takes the text colour of the area it stands on. */
+/** The trip from Korea to Algeria, where each stop is a button. It takes the text colour of the area it stands on. */
 export function RouteLine({ stage, onSelect, disabled, from = 'confirmed' }: RouteLineProps) {
     const { text } = useText()
     const stops = SALE_STAGES.slice(stageIndex(from))
@@ -68,7 +50,7 @@ export function RouteLine({ stage, onSelect, disabled, from = 'confirmed' }: Rou
                                         )}
                                     />
                                 </span>
-                                <span className={clsx('px-0.5 text-center text-[11px] leading-tight sm:text-sm', isCurrent ? 'font-semibold' : 'opacity-75')}>
+                                <span className={clsx('text-center text-[10px] leading-tight sm:px-0.5 sm:text-sm', isCurrent ? 'font-semibold' : 'opacity-75')}>
                                     {text.stage[stop]}
                                 </span>
                             </button>

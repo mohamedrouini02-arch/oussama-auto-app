@@ -2,14 +2,14 @@
 
 import { Empty, Input, LoadState, Panel } from '@/components/ui'
 import { useAsyncData } from '@/hooks/useAsyncData'
+import { useKept } from '@/hooks/usePlace'
 import { useText } from '@/hooks/useText'
 import { fetchEmployees, fetchShifts, summarizeShifts } from '@/lib/team'
 import { addMonths, format, parseISO } from 'date-fns'
-import { useState } from 'react'
 
 export default function MonthPanel() {
     const { text } = useText()
-    const [month, setMonth] = useState(format(new Date(), 'yyyy-MM'))
+    const [month, setMonth] = useKept('team.month', format(new Date(), 'yyyy-MM'))
     const { data, loading, error, reload } = useAsyncData(async () => {
         const from = parseISO(`${month}-01`)
         const [employees, shifts] = await Promise.all([fetchEmployees(), fetchShifts(from, addMonths(from, 1))])
