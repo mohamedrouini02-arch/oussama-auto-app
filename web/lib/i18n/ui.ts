@@ -389,8 +389,8 @@ const en = {
     converter: {
         title: 'Convert a price',
         amount: 'Amount',
-        extra: 'Add costs (DZD)',
-        total: 'Total in dinars',
+        extra: 'Add costs',
+        total: 'Total',
         changeRates: 'Change the rates',
     },
     forms: {
@@ -942,8 +942,8 @@ const ar: UiText = {
     converter: {
         title: 'تحويل سعر',
         amount: 'المبلغ',
-        extra: 'إضافة مصاريف (دج)',
-        total: 'المجموع بالدينار',
+        extra: 'إضافة مصاريف',
+        total: 'المجموع',
         changeRates: 'تغيير أسعار الصرف',
     },
     forms: {
