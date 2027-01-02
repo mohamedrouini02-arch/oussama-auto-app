@@ -16,18 +16,20 @@ interface PaymentsPanelProps {
 
 export default function PaymentsPanel({ sale, payments, onChanged }: PaymentsPanelProps) {
     const { text, formatDate } = useText()
-    const [adding, setAdding] = useState(false)
+    const [dialog, setDialog] = useState<PaymentKind | null>(null)
     const paid = sale.paid_amount || 0
     const left = remaining(sale)
+    const isCancelled = saleStage(sale) === 'cancelled'
     const share = sale.amount ? Math.min(100, (paid / sale.amount) * 100) : 0
 
     return (
         <Panel
             title={text.sales.payments}
             aside={
-                saleStage(sale) !== 'cancelled' && (
-                    <Button small look={left > 0 ? 'primary' : 'plain'} onClick={() => setAdding(true)}>
-                        {text.sales.addPayment}
+                left === 0 &&
+                !isCancelled && (
+                    <Button small onClick={() => setDialog('correction')}>
+                        {text.sales.correctPayment}
                     </Button>
                 )
             }
@@ -47,6 +49,14 @@ export default function PaymentsPanel({ sale, payments, onChanged }: PaymentsPan
                         {text.sales.price}: <Money amount={sale.amount} className="text-ink" />
                     </span>
                 </div>
+                {left > 0 && (
+                    <div className="mt-5 grid grid-cols-2 gap-2">
+                        <Button look="primary" onClick={() => setDialog('part')}>
+                            {text.sales.addPayment}
+                        </Button>
+                        <Button onClick={() => setDialog('full')}>{text.sales.fullPayment}</Button>
+                    </div>
+                )}
             </div>
             {payments.length === 0 ? (
                 <Empty>{text.sales.noPayments}</Empty>
@@ -65,14 +75,16 @@ export default function PaymentsPanel({ sale, payments, onChanged }: PaymentsPan
                     ))}
                 </ul>
             )}
-            {adding && (
+            {dialog && (
                 <PaymentDialog
+                    kind={dialog}
                     saleId={sale.id}
+                    paid={paid}
                     left={left}
-                    onClose={() => setAdding(false)}
+                    onClose={() => setDialog(null)}
                     onSaved={async () => {
                         await onChanged()
-                        setAdding(false)
+                        setDialog(null)
                     }}
                 />
             )}
@@ -85,60 +97,70 @@ const methodName = (method: string | null, names: { cash: string; transfer: stri
     return /esp|cash/i.test(method) ? names.cash : names.transfer
 }
 
+/** A sum added to what is already paid, everything still owed, or a refund on a sale that is fully paid. */
+type PaymentKind = 'part' | 'full' | 'correction'
+
 interface PaymentDialogProps {
+    kind: PaymentKind
     saleId: string
+    paid: number
     left: number
     onClose: () => void
     onSaved: () => Promise<unknown>
 }
 
-function PaymentDialog({ saleId, left, onClose, onSaved }: PaymentDialogProps) {
+function PaymentDialog({ kind, saleId, paid, left, onClose, onSaved }: PaymentDialogProps) {
     const { text } = useText()
     const { busy, error, run, setError } = useAction()
-    const [amount, setAmount] = useState(left > 0 ? String(left) : '')
+    const [typed, setTyped] = useState('')
     const [paidAt, setPaidAt] = useState(format(new Date(), 'yyyy-MM-dd'))
     const [method, setMethod] = useState('Espèce')
     const [note, setNote] = useState('')
+    const amount = kind === 'full' ? left : Number(typed)
+    const title = { part: text.sales.addPayment, full: text.sales.fullPayment, correction: text.sales.correctPayment }[kind]
 
     const save = (event: FormEvent) => {
         event.preventDefault()
-        if (Number(amount) > left) {
-            setError(text.sales.overPaid)
+        if (amount > left) {
+            setError(text.sales.overLeft)
             return
         }
         run(async () => {
-            await recordPayment(saleId, { amount: Number(amount), paidAt, method, note })
+            await recordPayment(saleId, { amount, paidAt, method, note })
             await onSaved()
         })
     }
 
     return (
         <Dialog
-            title={text.sales.addPayment}
+            title={title}
             onClose={onClose}
             footer={
                 <Button type="submit" form="payment-form" look="primary" disabled={busy}>
-                    {busy ? text.common.saving : text.common.save}
+                    {busy ? text.common.saving : title}
                 </Button>
             }
         >
             <form id="payment-form" onSubmit={save} className="grid gap-4 sm:grid-cols-2">
-                <Input
-                    className="sm:col-span-2"
-                    label={text.sales.amount}
-                    hint={
-                        Number(amount) ? (
-                            <Money amount={Number(amount)} millions />
-                        ) : (
-                            text.sales.refundHint
-                        )
-                    }
-                    type="number"
-                    step="any"
-                    required
-                    value={amount}
-                    onChange={event => setAmount(event.target.value)}
-                />
+                {kind !== 'full' && (
+                    <Input
+                        className="sm:col-span-2"
+                        label={text.sales.amount}
+                        hint={text.sales.refundHint}
+                        type="number"
+                        step="any"
+                        required
+                        autoFocus
+                        value={typed}
+                        onChange={event => setTyped(event.target.value)}
+                    />
+                )}
+                <dl className="space-y-2 rounded-md bg-field px-4 py-3 text-sm sm:col-span-2">
+                    <SumLine label={text.sales.paidSoFar} amount={paid} />
+                    <SumLine label={text.sales.thisPayment} amount={amount} />
+                    <SumLine label={text.sales.totalPaid} amount={paid + amount} strong />
+                    <SumLine label={text.sales.left} amount={left - amount} />
+                </dl>
                 <Input label={text.common.date} type="date" required value={paidAt} onChange={event => setPaidAt(event.target.value)} />
                 <Select label={text.sales.method} value={method} onChange={event => setMethod(event.target.value)}>
                     <option value="Espèce">{text.sales.cash}</option>
@@ -152,3 +174,12 @@ function PaymentDialog({ saleId, left, onClose, onSaved }: PaymentDialogProps) {
         </Dialog>
     )
 }
+
+const SumLine = ({ label, amount, strong = false }: { label: string; amount: number; strong?: boolean }) => (
+    <div className={strong ? 'flex items-baseline justify-between gap-4 text-base font-semibold' : 'flex items-baseline justify-between gap-4'}>
+        <dt className={strong ? undefined : 'text-muted'}>{label}</dt>
+        <dd>
+            <Money amount={amount} millions />
+        </dd>
+    </div>
+)
